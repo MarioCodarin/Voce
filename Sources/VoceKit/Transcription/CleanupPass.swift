@@ -1,6 +1,6 @@
 import Foundation
 
-/// One cheap chat call per transcript chunk that restores punctuation, casing and
+/// One chat call per transcript chunk that restores punctuation, casing and
 /// paragraph breaks. It never rewords: a polish is accepted only when the word count
 /// stays within ±5%, at least 95% of the words survive, and no speaker label is lost.
 /// Any failure — network, bad status, drift — returns that chunk untouched.
@@ -29,15 +29,19 @@ enum CleanupPass {
         _ text: String,
         language: TranscriptionLanguage = .italian,
         speakerLabel: String = "Parlante",
+        profile: ProviderProfile = VoceSettings.activeProvider,
         apiKey: String? = nil,
         session: URLSession? = nil,
         onProgress: ChunkProgress? = nil
     ) async -> String {
-        let key = apiKey ?? Secrets.openRouterKey
-        guard !key.isEmpty, !text.isEmpty else { return text }
+        guard profile.chatEndpoint != nil else { return text }
+        let key = (apiKey ?? Secrets.apiKey(for: profile.kind))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if profile.requiresAPIKey && key.isEmpty { return text }
+        guard !text.isEmpty else { return text }
 
         let chunks = chunked(text, limit: TranscriptionConfig.cleanupChunkCharacters)
-        Log.debug(.transcription, "cleanup chunks=\(chunks.count) chars=\(text.count)")
+        Log.debug(.transcription, "cleanup provider=\(profile.kind.rawValue) chunks=\(chunks.count) chars=\(text.count)")
 
         var polished: [String] = []
         polished.reserveCapacity(chunks.count)
@@ -46,6 +50,7 @@ enum CleanupPass {
             onProgress?(index + 1, chunks.count)
             let result = await polishChunk(
                 chunk,
+                profile: profile,
                 key: key,
                 language: language,
                 speakerLabel: speakerLabel,
@@ -105,34 +110,24 @@ enum CleanupPass {
 
     private static func polishChunk(
         _ text: String,
+        profile: ProviderProfile,
         key: String,
         language: TranscriptionLanguage,
         speakerLabel: String,
         session: URLSession?
     ) async -> String {
-        var request = URLRequest(url: TranscriptionConfig.chatEndpoint)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(TranscriptionConfig.appTitle, forHTTPHeaderField: "X-Title")
-        request.setValue(TranscriptionConfig.referer, forHTTPHeaderField: "HTTP-Referer")
-        request.timeoutInterval = TranscriptionConfig.cleanupTimeout
-        let payload: [String: Any] = [
-            "model": TranscriptionConfig.cleanupModel,
-            "temperature": 0,
-            "messages": [
-                ["role": "system", "content": systemPrompt(language: language, speakerLabel: speakerLabel)],
-                ["role": "user", "content": text]
-            ]
-        ]
-        guard let body = try? JSONSerialization.data(withJSONObject: payload) else { return text }
-        request.httpBody = body
-
         do {
-            let (data, response) = try await (session ?? NetworkSession.shared).data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return text }
-            guard let content = ChatBody.contentOf(data), !content.isEmpty,
-                  acceptable(input: text, polished: content, speakerLabel: speakerLabel) else {
+            let content = try await ChatClient.complete(
+                system: systemPrompt(language: language, speakerLabel: speakerLabel),
+                user: text,
+                profile: profile,
+                apiKey: key,
+                temperature: 0,
+                maxTokens: 2500,
+                timeout: TranscriptionConfig.cleanupTimeout,
+                session: session
+            )
+            guard acceptable(input: text, polished: content, speakerLabel: speakerLabel) else {
                 return text
             }
             return content
@@ -170,26 +165,5 @@ enum CleanupPass {
     private static func labels(in text: String, speakerLabel: String) -> Int {
         let wanted = speakerLabel.lowercased()
         return words(in: text).filter { $0 == wanted }.count
-    }
-
-    private struct ChatBody: Decodable {
-        var choices: [Choice]?
-
-        struct Choice: Decodable {
-            var message: Message?
-        }
-
-        struct Message: Decodable {
-            var content: String?
-        }
-
-        static func contentOf(_ data: Data) -> String? {
-            guard let body = try? JSONDecoder().decode(ChatBody.self, from: data),
-                  let content = body.choices?.first?.message?.content,
-                  !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                return nil
-            }
-            return content
-        }
     }
 }

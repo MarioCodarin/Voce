@@ -4,6 +4,10 @@ setopt NULL_GLOB
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+if [[ -z "${DEVELOPER_DIR:-}" ]] && xcode-select -p 2>/dev/null | grep -q "CommandLineTools" && [[ -d "/Applications/Xcode.app/Contents/Developer" ]]; then
+  export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+fi
+
 swift build -c release --product Voce
 
 BIN="$(swift build -c release --show-bin-path)/Voce"

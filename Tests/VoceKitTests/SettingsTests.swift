@@ -40,6 +40,23 @@ struct SettingsTests {
         defaults.removePersistentDomain(forName: "VoceSettingsTests")
     }
 
+    @Test func roundTripCustomAndAzureProviders() {
+        let defaults = freshDefaults()
+        defer { defaults.removePersistentDomain(forName: "VoceSettingsTests") }
+
+        VoceSettings.providerKind = .customOpenAI
+        VoceSettings.customOpenAIConfig = CustomOpenAIConfig(
+            displayName: "Groq",
+            baseURLString: "https://api.groq.com/openai/v1",
+            sttModelID: "whisper-large-v3-turbo",
+            chatModelID: "llama-3.3-70b-versatile"
+        )
+        let active = VoceSettings.activeProvider
+        #expect(active.kind == .customOpenAI)
+        #expect(active.sttModelID == "whisper-large-v3-turbo")
+        #expect(active.chatModelID == "llama-3.3-70b-versatile")
+    }
+
     @Test func unknownStoredValueFallsBack() {
         let defaults = freshDefaults()
         defaults.set("future/model-x", forKey: "voce.model")

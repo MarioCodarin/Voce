@@ -2,9 +2,10 @@
 
 **Audio to clean, speaker-aware text on macOS.** Drop a file, get a transcript with punctuation, speaker turns, subtitle export and a private local history.
 
-Voce is a small native AppKit app built with Swift 6. It uses your own [OpenRouter](https://openrouter.ai) key and a transcription model of your choice. No account, no telemetry, no bundled secret.
+Voce is a small native macOS app built with Swift 6 (SwiftUI + AppKit). Bring your own key for [OpenRouter](https://openrouter.ai), any **OpenAI-compatible endpoint** (OpenAI, Groq, local Whisper), or **Azure AI Foundry / Speech**. No account, no telemetry, no bundled secret.
 
 [![CI](https://github.com/MarioCodarin/Voce/actions/workflows/ci.yml/badge.svg)](https://github.com/MarioCodarin/Voce/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MarioCodarin/Voce)](https://github.com/MarioCodarin/Voce/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 | Idle | Working | Result |
@@ -63,13 +64,16 @@ After a batch, every completed file stays one click away:
 ## Requirements
 
 - macOS 14 or later
-- Swift 6 to build (Command Line Tools are enough)
-- An OpenRouter account and key: [openrouter.ai/keys](https://openrouter.ai/keys)
+- Swift 6 / Xcode to build from source (or download the ready `.dmg` / `.zip` from [GitHub Releases](https://github.com/MarioCodarin/Voce/releases/latest))
+- One of:
+  - An **OpenRouter** key: [openrouter.ai/keys](https://openrouter.ai/keys)
+  - A **Custom OpenAI-compatible** endpoint (OpenAI, Groq, DeepInfra, or a local Whisper server)
+  - An **Azure AI Foundry / Azure Speech** endpoint and key
 - Optional: `ffmpeg` (`brew install ffmpeg`) for smaller uploads and faster compression. Without it Voce uses the system `afconvert`.
 
 ## Install
 
-Build and install to `/Applications`:
+Download `Voce-<version>.dmg` (or `.zip`) from the [latest GitHub Release](https://github.com/MarioCodarin/Voce/releases/latest), or build and install to `/Applications` from source:
 
 ```bash
 git clone https://github.com/MarioCodarin/Voce.git
@@ -77,7 +81,7 @@ cd Voce
 ./scripts/install.sh
 ```
 
-The app is ad-hoc signed (no Apple Developer account). On first launch, create a key on OpenRouter, paste it into the welcome screen, choose model and language, and start.
+Public builds without a Developer ID signature are ad-hoc signed: on first open from `/Applications`, right-click **Open** (or allow in System Settings › Privacy & Security). On first launch, choose your provider, paste your key (if required), pick your model and language, and start.
 
 ## First run
 
@@ -188,11 +192,12 @@ Sources/
     Storage/          cronologia locale, formati di esportazione
     Support/          log, versione, link, manutenzione
     Transcription/    orchestrazione, segmenti, ricucitura, pulizia, sottotitoli
-  Voce/               app AppKit
-    Controllers/      stato della finestra e job
-    Localization/     testi IT/EN
-    Theme/            design system e controlli
-    Views/            schermate, onboarding, impostazioni, menu bar
+  Voce/               app SwiftUI + AppKit shell
+    Controllers/      stato reattivo, coda, export e preview
+    Localization/     testi IT/EN/ES/FR/DE/PT
+    Theme/            design system AppKit condiviso
+    UI/               schermate SwiftUI, componenti e finestre
+    Views/            controller AppKit e timeline sottotitoli
 Tests/VoceKitTests/
 docs/
 scripts/

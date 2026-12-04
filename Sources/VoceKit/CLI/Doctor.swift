@@ -5,6 +5,8 @@ enum Doctor {
     static func printReport() {
         let manager = FileManager.default
         let interface = VoceSettings.interfaceLanguage
+        let profile = VoceSettings.activeProvider
+        let kind = profile.kind
 
         print("Voce \(VoceVersion.full)")
         print("\(ProcessInfo.processInfo.operatingSystemVersionString)")
@@ -15,22 +17,24 @@ enum Doctor {
         #endif
 
         print("")
-        print("key source: \(keySourceLabel())")
-        switch Secrets.source {
+        print("provider: \(profile.providerName) (\(kind.rawValue))")
+        print("key source: \(keySourceLabel(for: kind))")
+        switch Secrets.source(for: kind) {
         case .environment, .file:
-            let key = Secrets.openRouterKey
+            let key = Secrets.apiKey(for: kind)
             print("key: \(key.isEmpty ? "missing" : Secrets.masked(key))")
         case .keychain:
             print("key: stored in Keychain")
         case .none:
-            print("key: missing")
+            print("key: \(profile.requiresAPIKey ? "missing" : "not required")")
         }
-        print("environment: \(ProcessInfo.processInfo.environment[Secrets.environmentVariable] == nil ? "not set" : "set")")
-        print("key file: \(fileState(Secrets.keyFile))")
+        let envName = Secrets.environmentVariable(for: kind)
+        print("environment: \(ProcessInfo.processInfo.environment[envName] == nil ? "not set" : "set")")
+        print("key file: \(fileState(Secrets.keyFile(for: kind)))")
 
         print("")
-        let model = VoceSettings.model
-        print("model: \(model.displayName) (\(model.rawValue))")
+        print("stt model: \(profile.sttDisplayName) (\(profile.sttModelID))")
+        print("chat model: \(profile.chatModelID.isEmpty ? "disabled" : profile.chatModelID)")
         print("language: \(VoceSettings.language.displayName(for: interface))")
         print("cleanup: \(VoceSettings.cleanupEnabled ? "on" : "off")")
         print("interface: \(interface.displayName)")
@@ -44,14 +48,17 @@ enum Doctor {
         print("history: \(archive.list().count) record(s) in \(archive.directory.path)")
         print("temp: \(manager.temporaryDirectory.path)")
         print("")
-        print("network: \(TranscriptionConfig.endpoint.absoluteString)")
+        print("stt endpoint: \(profile.transcriptionURL.absoluteString)")
+        if let chatEndpoint = profile.chatEndpoint {
+            print("chat endpoint: \(chatEndpoint.absoluteString)")
+        }
     }
 
-    private static func keySourceLabel() -> String {
-        switch Secrets.source {
-        case .environment: "environment (\(Secrets.environmentVariable))"
+    private static func keySourceLabel(for kind: ProviderKind) -> String {
+        switch Secrets.source(for: kind) {
+        case .environment: "environment (\(Secrets.environmentVariable(for: kind)))"
         case .keychain: "Keychain"
-        case .file: "file (\(Secrets.keyFile.path))"
+        case .file: "file (\(Secrets.keyFile(for: kind).path))"
         case .none: "none"
         }
     }

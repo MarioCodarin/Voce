@@ -2,6 +2,21 @@
 
 All notable changes to Voce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] — 2026-12-04
+
+### Added
+
+- **Custom provider support:** Use OpenRouter, any **Custom OpenAI-compatible endpoint** (OpenAI, Groq, Together, DeepInfra, local `whisper.cpp` / `mlx-whisper` with optional API key), or **Azure AI Foundry / Azure Speech** (`transcriptions:transcribe` + Foundry `/openai/v1/chat/completions`), with live **Test connection** validation in Settings and Onboarding.
+- **Reasoning-model chat support:** Shared `ChatClient` supports reasoning models (such as `gpt-6-luna`, `o1`, `o3`) by omitting `temperature` / `max_tokens` and sending `max_completion_tokens` + `reasoning_effort` when temperature sampling is disabled.
+- **CLI provider flags:** Added `--provider openrouter|custom|azure` and arbitrary `--model` IDs for custom/Azure backends, plus updated `Voce --doctor` provider diagnostics.
+- **Public release workflow:** Added `.github/workflows/release.yml` to build, test, checksum, and publish `.zip` and `.dmg` release artifacts on tagged releases.
+
+### Changed
+
+- **SwiftUI UI refresh inside AppKit window shell:** Migrated the main screens (`IdleScreen`, `WorkingScreen`, `ResultScreen`), tabbed `PreferencesView`, `OnboardingView`, `SummaryView`, `HistorySearchView`, and `SpeakerRenameView` to SwiftUI hosted inside the existing `NSWindow` / `DropHostView` / menu-bar shell, keeping native `⌘F` Find Bar via `TranscriptTextView`.
+- **Modular architecture:** Split `VoceController` into focused state, export, and preview modules; unified `CleanupPass` and `SummaryPass` onto `ChatClient`; generalized `Secrets` for per-provider Keychain/env/file storage.
+- Version bumped to 3.0.0 (build 8).
+
 ## [2.3.2] — 2026-11-11
 
 ### Fixed

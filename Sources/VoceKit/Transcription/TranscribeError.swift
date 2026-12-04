@@ -59,24 +59,24 @@ public enum TranscribeError: LocalizedError, Equatable {
             )
         case .unauthorized:
             return pick(
-                "Chiave OpenRouter non valida", "Invalid OpenRouter key",
-                "Clave de OpenRouter no válida", "Clé OpenRouter invalide",
-                "Ungültiger OpenRouter-Schlüssel", "Chave OpenRouter inválida"
+                "Chiave API non valida", "Invalid API key",
+                "Clave de API no válida", "Clé API invalide",
+                "Ungültiger API-Schlüssel", "Chave de API inválida"
             )
         case .missingKey:
             return pick(
-                "Chiave OpenRouter mancante: inseriscila in Impostazioni (⌘,)",
-                "OpenRouter key missing: add it in Settings (⌘,)",
-                "Falta la clave de OpenRouter: añádela en Ajustes (⌘,)",
-                "Clé OpenRouter manquante : ajoutez-la dans les réglages (⌘,)",
-                "OpenRouter-Schlüssel fehlt: Füge ihn in den Einstellungen hinzu (⌘,)",
-                "Falta a chave OpenRouter: adiciona-a nos Ajustes (⌘,)"
+                "Chiave API mancante: inseriscila in Impostazioni (⌘,)",
+                "API key missing: add it in Settings (⌘,)",
+                "Falta la clave de API: añádela en Ajustes (⌘,)",
+                "Clé API manquante : ajoutez-la dans les réglages (⌘,)",
+                "API-Schlüssel fehlt: Füge ihn in den Einstellungen hinzu (⌘,)",
+                "Falta a chave de API: adiciona-a nos Ajustes (⌘,)"
             )
         case .insufficientCredit:
             return pick(
-                "Credito OpenRouter esaurito", "OpenRouter credit exhausted",
-                "Crédito de OpenRouter agotado", "Crédit OpenRouter épuisé",
-                "OpenRouter-Guthaben aufgebraucht", "Crédito OpenRouter esgotado"
+                "Credito API esaurito", "API credit exhausted",
+                "Crédito de API agotado", "Crédit API épuisé",
+                "API-Guthaben aufgebraucht", "Crédito de API esgotado"
             )
         case .tooLarge:
             return pick(

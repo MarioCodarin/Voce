@@ -2,11 +2,14 @@ import AVFoundation
 import Foundation
 
 /// Turns an audio file into text: slice, compact, upload each slice, stitch, optionally polish.
-/// The model, language and cleanup flag are snapshotted at init, so changing Settings
+/// The provider profile, language and cleanup flag are snapshotted at init, so changing Settings
 /// mid-job never changes a running transcription.
 public struct TranscriptionOutcome: Sendable {
     public var transcript: RichTranscript
     public var model: TranscriptionModel
+    public var modelID: String
+    public var modelDisplayName: String
+    public var providerName: String
     public var durationSeconds: Double
     public var language: TranscriptionLanguage
     public var speakerLabel: String
@@ -15,6 +18,9 @@ public struct TranscriptionOutcome: Sendable {
     public init(
         transcript: RichTranscript,
         model: TranscriptionModel,
+        modelID: String? = nil,
+        modelDisplayName: String? = nil,
+        providerName: String = "OpenRouter",
         durationSeconds: Double,
         language: TranscriptionLanguage = .italian,
         speakerLabel: String = "Parlante",
@@ -22,6 +28,9 @@ public struct TranscriptionOutcome: Sendable {
     ) {
         self.transcript = transcript
         self.model = model
+        self.modelID = modelID ?? model.rawValue
+        self.modelDisplayName = modelDisplayName ?? model.displayName
+        self.providerName = providerName
         self.durationSeconds = durationSeconds
         self.language = language
         self.speakerLabel = speakerLabel
@@ -39,7 +48,7 @@ public struct Transcriber: Sendable {
     public typealias Progress = @Sendable (Double, TranscriptionStatus) -> Void
 
     private let client: OpenRouterClient
-    private let model: TranscriptionModel
+    private let profile: ProviderProfile
     private let language: TranscriptionLanguage
     private let speakerLabel: String
     private let cleanupEnabled: Bool
@@ -50,12 +59,33 @@ public struct Transcriber: Sendable {
         speakerLabel: String? = nil,
         cleanupEnabled: Bool = VoceSettings.cleanupEnabled
     ) {
-        self.model = model
+        let active = VoceSettings.activeProvider
+        let resolvedProfile: ProviderProfile
+        if active.kind == .openRouter {
+            resolvedProfile = .openRouter(model: model)
+        } else {
+            resolvedProfile = active
+        }
+        self.init(
+            profile: resolvedProfile,
+            language: language,
+            speakerLabel: speakerLabel,
+            cleanupEnabled: cleanupEnabled
+        )
+    }
+
+    public init(
+        profile: ProviderProfile,
+        language: TranscriptionLanguage = VoceSettings.language,
+        speakerLabel: String? = nil,
+        cleanupEnabled: Bool = VoceSettings.cleanupEnabled
+    ) {
+        self.profile = profile
         self.language = language
         self.speakerLabel = speakerLabel ?? language.speakerLabel(for: VoceSettings.interfaceLanguage)
         self.cleanupEnabled = cleanupEnabled
         self.client = OpenRouterClient(
-            model: model,
+            profile: profile,
             glossaryTerms: Glossary.terms,
             language: language
         )
@@ -69,7 +99,7 @@ public struct Transcriber: Sendable {
         cleanupEnabled: Bool = false
     ) {
         self.client = client
-        self.model = model
+        self.profile = .openRouter(model: model)
         self.language = language
         self.speakerLabel = speakerLabel
         self.cleanupEnabled = cleanupEnabled
@@ -83,15 +113,15 @@ public struct Transcriber: Sendable {
         }
         try client.validateKey()
 
-        Log.info(.transcription, "start model=\(model.rawValue) lang=\(language.rawValue) cleanup=\(cleanupEnabled)")
+        Log.info(.transcription, "start provider=\(profile.kind.rawValue) model=\(profile.sttModelID) lang=\(language.rawValue) cleanup=\(cleanupEnabled)")
         onProgress(0.02, .listening)
 
         // Duration is best-effort metadata, never fatal.
         let durationSeconds = (try? await AudioChunker.duration(of: fileURL)) ?? 0
         let slices = AudioChunker.ranges(
             duration: durationSeconds,
-            chunk: model.chunkSeconds,
-            overlap: model.overlapSeconds
+            chunk: profile.chunkSeconds,
+            overlap: profile.overlapSeconds
         )
         guard !slices.isEmpty else {
             Log.error(.transcription, "no audio slices (duration=\(durationSeconds))")
@@ -99,7 +129,7 @@ public struct Transcriber: Sendable {
         }
         Log.info(.transcription, String(
             format: "plan duration=%.1fs chunks=%d chunk=%.0fs overlap=%.0fs",
-            durationSeconds, slices.count, model.chunkSeconds, model.overlapSeconds
+            durationSeconds, slices.count, profile.chunkSeconds, profile.overlapSeconds
         ))
 
         let workspace = try TempFiles.makeJobDirectory()
@@ -174,6 +204,7 @@ public struct Transcriber: Sendable {
                 transcript.text,
                 language: language,
                 speakerLabel: speakerLabel,
+                profile: profile,
                 onProgress: { index, total in
                     // The last 10% is the cleanup pass; split it across its chunks.
                     let share = total > 0 ? Double(index) / Double(total) : 0
@@ -196,7 +227,10 @@ public struct Transcriber: Sendable {
         ))
         return TranscriptionOutcome(
             transcript: transcript,
-            model: model,
+            model: profile.openRouterModel ?? .maiTranscribe2,
+            modelID: profile.sttModelID,
+            modelDisplayName: profile.sttDisplayName,
+            providerName: profile.providerName,
             durationSeconds: durationSeconds,
             language: language,
             speakerLabel: speakerLabel

@@ -18,7 +18,7 @@ final class TranscriptionJob {
 
     func start(
         _ url: URL,
-        model: TranscriptionModel,
+        profile: ProviderProfile,
         language: TranscriptionLanguage,
         speakerLabel: String,
         cleanupEnabled: Bool,
@@ -37,7 +37,7 @@ final class TranscriptionJob {
             let event: Event
             do {
                 let transcriber = Transcriber(
-                    model: model,
+                    profile: profile,
                     language: language,
                     speakerLabel: speakerLabel,
                     cleanupEnabled: cleanupEnabled

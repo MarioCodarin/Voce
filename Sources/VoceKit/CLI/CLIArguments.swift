@@ -18,7 +18,9 @@ struct CLIArguments: Equatable, Sendable {
     let output: URL
     let format: OutputFormat
     let language: TranscriptionLanguage?
+    let provider: ProviderKind?
     let model: TranscriptionModel?
+    let customModelID: String?
     let cleanup: Bool
     let quiet: Bool
 
@@ -28,7 +30,8 @@ struct CLIArguments: Equatable, Sendable {
       --out FILE          output path (default: next to the input)
       --format FORMAT     txt, srt or vtt (default: txt)
       --language LANG     auto, it, en, es, fr, de or pt
-      --model MODEL       OpenRouter model id (default: from Settings)
+      --provider KIND     openrouter, custom or azure (default: from Settings)
+      --model MODEL       model id (default: from Settings)
       --no-cleanup        skip the punctuation pass
       --quiet             no progress output
       --verbose           debug logging
@@ -77,14 +80,33 @@ struct CLIArguments: Equatable, Sendable {
             language = nil
         }
 
-        let model: TranscriptionModel?
-        if let raw = option("--model", in: args) {
-            guard let parsed = parseModel(raw) else {
-                throw UsageError(message: "unknown model '\(raw)' (try microsoft/mai-transcribe-2)")
+        let provider: ProviderKind?
+        if let raw = option("--provider", in: args) {
+            guard let parsed = parseProvider(raw) else {
+                throw UsageError(message: "unknown provider '\(raw)' (use openrouter, custom or azure)")
             }
-            model = parsed
+            provider = parsed
+        } else {
+            provider = nil
+        }
+
+        let effectiveProvider = provider ?? VoceSettings.providerKind
+        let model: TranscriptionModel?
+        let customModelID: String?
+        if let raw = option("--model", in: args) {
+            if effectiveProvider == .openRouter {
+                guard let parsed = parseModel(raw) else {
+                    throw UsageError(message: "unknown model '\(raw)' (try microsoft/mai-transcribe-2)")
+                }
+                model = parsed
+                customModelID = nil
+            } else {
+                model = parseModel(raw)
+                customModelID = raw
+            }
         } else {
             model = nil
+            customModelID = nil
         }
 
         return .transcribe(CLIArguments(
@@ -92,7 +114,9 @@ struct CLIArguments: Equatable, Sendable {
             output: output,
             format: format,
             language: language,
+            provider: provider,
             model: model,
+            customModelID: customModelID,
             cleanup: !args.contains("--no-cleanup"),
             quiet: args.contains("--quiet")
         ))
@@ -118,6 +142,15 @@ struct CLIArguments: Equatable, Sendable {
         case "fr", "french", "français", "francais": .french
         case "de", "german", "deutsch", "tedesco": .german
         case "pt", "portuguese", "português", "portugues": .portuguese
+        default: nil
+        }
+    }
+
+    private static func parseProvider(_ raw: String) -> ProviderKind? {
+        switch raw.lowercased() {
+        case "openrouter", "open-router": .openRouter
+        case "custom", "openai", "custom-openai": .customOpenAI
+        case "azure", "azure-foundry", "foundry": .azureFoundry
         default: nil
         }
     }

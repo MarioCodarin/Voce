@@ -14,15 +14,16 @@ Voce (executable, AppKit)  ──depends on──▶  VoceKit (library, Foundati
 
 | Path | Responsibility |
 | --- | --- |
-| `VoceKit/Config` | `VoceSettings` (UserDefaults), `TranscriptionModel` registry, `TranscriptionLanguage`, `InterfaceLanguage`, `GlobalShortcut`, `Secrets`, `Glossary`, fixed `TranscriptionConfig` |
+| `VoceKit/Config` | `VoceSettings` (UserDefaults), `ProviderProfile` (`OpenRouter`, `CustomOpenAI`, `AzureFoundry`), `TranscriptionModel` registry, `TranscriptionLanguage`, `InterfaceLanguage`, `GlobalShortcut`, `Secrets`, `Glossary`, fixed `TranscriptionConfig` |
 | `VoceKit/Audio` | `AudioFormat`, `AudioChunker` (ranges + one-slice export), `AudioConverter` (ffmpeg / afconvert), `AudioWaveform` (peak envelope), `TempFiles` |
-| `VoceKit/Network` | `OpenRouterClient`, `TranscriptionRequest` (multipart or streaming JSON), `MultipartBody`, `KeyChecker`, shared `NetworkSession` |
+| `VoceKit/Network` | `OpenRouterClient` (multi-provider STT), `ChatClient` (shared cleanup/summary/reasoning), `TranscriptionRequest` (JSON + multipart), `MultipartBody`, `KeyChecker`, shared `NetworkSession` |
 | `VoceKit/Transcription` | `Transcriber`, `TranscriptionStatus`, `TranscriptSegment`, `RichTranscript`, `TranscriptStitcher`, `CleanupPass`, `SummaryPass`, `SubtitleFormatter`/`SubtitleCue`, `SpeakerRenamer`, `TranscribeError` |
 | `VoceKit/Storage` | `TranscriptArchive` + record/summary, `OutputFormat` |
 | `VoceKit/CLI` | `CLI`, `CLIArguments`, `Doctor` |
 | `VoceKit/Support` | `Log`, `VoceVersion`, `VoceLinks`, `VoceMaintenance` |
-| `Voce/Controllers` | `VoceController` (state machine + sequential batch), `TranscriptionJob` (generation-guarded task), `QueueItem` |
-| `Voce/Views` | Idle, working, result (queue picker + edit mode), drop host/zone, recent row, banners, onboarding, settings, speaker sheet, waveform, summary window, subtitle editor with waveform timeline, history search, status drop target |
+| `Voce/Controllers` | `VoceController` (window host + batch queue), `VoceAppState` (`@Observable` reactive store), `TranscriptionJob` (generation-guarded task), `QueueItem` |
+| `Voce/UI` | SwiftUI screens (`IdleScreen`, `WorkingScreen`, `ResultScreen` with `TranscriptTextView`), reusable `ProviderFormView`, `WaveformBarsView`, `StatusPill`, and tabbed `PreferencesView` / `OnboardingView` / `SummaryView` / `HistorySearchView` |
+| `Voce/Views` | Thin `NSWindowController` wrappers, `DropHostView`, `StatusDropView`, `SubtitleEditorWindowController` + `SubtitleTimelineView` |
 | `Voce/Theme` | Palette, spacing, radii, type, motion, buttons, progress bar, cards, pills |
 | `Voce/Localization` | `Copy`: every user-facing string in Italian and English |
 | `Voce/Debug` | Screenshot/preview hooks (debug builds only) |

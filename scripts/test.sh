@@ -7,7 +7,11 @@ cd "$ROOT"
 
 python3 "$ROOT/scripts/check-localization.py"
 
-if xcode-select -p 2>/dev/null | grep -q "CommandLineTools"; then
+if [[ -z "${DEVELOPER_DIR:-}" ]] && xcode-select -p 2>/dev/null | grep -q "CommandLineTools" && [[ -d "/Applications/Xcode.app/Contents/Developer" ]]; then
+  export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
+fi
+
+if xcode-select -p 2>/dev/null | grep -q "CommandLineTools" && [[ -z "${DEVELOPER_DIR:-}" ]]; then
   F="/Library/Developer/CommandLineTools/Library/Developer/Frameworks"
   L="/Library/Developer/CommandLineTools/Library/Developer/usr/lib"
   exec swift test --build-system native \

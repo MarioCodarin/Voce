@@ -100,6 +100,13 @@ enum Copy {
                   "Prêt · \(formats)", "Bereit · \(formats)", "Pronto · \(formats)")
     }
 
+    static func idleStatus(providerName: String, modelName: String, language: TranscriptionLanguage) -> String {
+        if providerName == "OpenRouter" {
+            return "\(language.displayName(for: lang)) · \(modelName)"
+        }
+        return "\(language.displayName(for: lang)) · \(providerName) · \(modelName)"
+    }
+
     static func idleStatus(model: TranscriptionModel, language: TranscriptionLanguage) -> String {
         "\(language.displayName(for: lang)) · \(model.displayName)"
     }
@@ -110,11 +117,11 @@ enum Copy {
           "Transcripts you keep appear here, on this Mac only.")
     }
 
-    static var setupTitle: String { t("Aggiungi la tua chiave OpenRouter", "Add your OpenRouter key") }
+    static var setupTitle: String { t("Configura un provider per iniziare", "Set up a provider to start") }
     static var setupBody: String {
         t(
-            "Serve una chiave personale. Resta nel Portachiavi e non finisce mai nel codice.",
-            "You need a personal key. It stays in the Keychain and never ends up in the code."
+            "Scegli OpenRouter, un endpoint OpenAI compatibile o Azure AI Foundry. Le chiavi restano nel Portachiavi.",
+            "Choose OpenRouter, an OpenAI-compatible endpoint, or Azure AI Foundry. Keys stay in the Keychain."
         )
     }
     static var setupButton: String { t("Configura", "Set up") }
@@ -202,12 +209,16 @@ enum Copy {
            "Sem conexão. \(name) está seguro: tente novamente quando estiver online.")
     }
 
-    static func caption(words: Int, model: TranscriptionModel, duration: Double, speakers: Int) -> String {
-        var parts = [wordCount(words), model.displayName, Copy.duration(duration)]
+    static func caption(words: Int, modelName: String, duration: Double, speakers: Int) -> String {
+        var parts = [wordCount(words), modelName, Copy.duration(duration)]
         if speakers > 1 {
             parts.append(speakerCount(speakers))
         }
         return parts.joined(separator: "  ·  ")
+    }
+
+    static func caption(words: Int, model: TranscriptionModel, duration: Double, speakers: Int) -> String {
+        caption(words: words, modelName: model.displayName, duration: duration, speakers: speakers)
     }
 
     static func exportTitle(_ format: OutputFormat) -> String {
@@ -276,8 +287,8 @@ enum Copy {
     }
     static var onboardingBody: String {
         t(
-            "Voce manda solo l'audio a OpenRouter e ti restituisce una trascrizione ordinata. Per iniziare serve una tua chiave: resta nel Portachiavi, non nel codice.",
-            "Voce sends just the audio to OpenRouter and gives you a clean transcript back. To start you need your own key: it stays in the Keychain, not in the code."
+            "Voce invia solo l'audio al provider che scegli e restituisce una trascrizione ordinata. Le chiavi restano nel Portachiavi, mai nel codice.",
+            "Voce sends only the audio to the provider you choose and returns a clean transcript. Keys stay in the Keychain, never in the code."
         )
     }
     static var onboardingKeyLabel: String { t("Chiave OpenRouter", "OpenRouter key") }
@@ -298,8 +309,8 @@ enum Copy {
     static var onboardingSkip: String { t("Più tardi", "Later") }
     static var onboardingPrivacy: String {
         t(
-            "L'audio va a OpenRouter per la trascrizione. Cronologia e glossario restano su questo Mac e puoi cancellarli quando vuoi.",
-            "Audio goes to OpenRouter for transcription. History and glossary stay on this Mac and you can delete them anytime."
+            "L'audio va solo al provider configurato. Cronologia e glossario restano su questo Mac e puoi cancellarli quando vuoi.",
+            "Audio goes only to your configured provider. History and glossary stay on this Mac and you can delete them anytime."
         )
     }
     static var onboardingHistory: String { t("Conserva una cronologia locale", "Keep a local history") }
@@ -328,6 +339,52 @@ enum Copy {
     // MARK: - Settings
 
     static var sectionKey: String { t("Chiave API", "API key") }
+    static var providerLabel: String { t("Provider", "Provider") }
+    static var providerCustom: String { t("Custom (OpenAI)", "Custom (OpenAI)") }
+    static var providerNameLabel: String { t("Nome provider", "Provider name") }
+    static var baseURLLabel: String { t("Base URL", "Base URL") }
+    static var speechURLLabel: String { t("Endpoint Speech", "Speech endpoint") }
+    static var chatBaseURLLabel: String { t("Base URL Chat / LLM", "Chat / LLM base URL") }
+    static var sttModelLabel: String { t("Modello trascrizione", "Transcription model") }
+    static var chatModelLabel: String { t("Modello pulizia e riassunto", "Cleanup & summary model") }
+    static var chatModelHelp: String {
+        t("Usato per punteggiatura e riassunti. Lascia vuoto per disattivare.",
+          "Used for punctuation polish and summaries. Leave empty to disable.")
+    }
+    static var requiresAPIKeyLabel: String { t("Richiede chiave API", "Requires API key") }
+    static var requiresAPIKeyHelp: String {
+        t("Disattiva per server locali senza autenticazione (es. Whisper locale).",
+          "Turn off for local servers without authentication (e.g. local Whisper).")
+    }
+    static var supportsTemperatureLabel: String { t("Supporta temperature (modello standard)", "Supports temperature (standard model)") }
+    static var supportsTemperatureHelp: String {
+        t("Disattiva per modelli reasoning (es. gpt-6-luna, o1/o3).",
+          "Turn off for reasoning models (e.g. gpt-6-luna, o1/o3).")
+    }
+    static var reasoningEffortLabel: String { t("Livello di ragionamento", "Reasoning effort") }
+    static var testConnection: String { t("Verifica connessione", "Test connection") }
+    static var connectionValid: String { t("Connessione riuscita", "Connection succeeded") }
+    static var keyOptionalPlaceholder: String {
+        t("Chiave API (opzionale per server locali)", "API key (optional for local servers)")
+    }
+    static var keyGenericPlaceholder: String { t("Incolla qui la chiave API", "Paste your API key here") }
+    static var keyInvalidGeneric: String {
+        t("Inserisci una chiave valida (senza spazi).", "Enter a valid key (no spaces).")
+    }
+    static var revealKey: String { t("Mostra chiave", "Reveal key") }
+    static var hideKey: String { t("Nascondi chiave", "Hide key") }
+    static var configureProvider: String { t("Configura provider…", "Configure provider…") }
+    static var shortcutsTab: String { t("Scorciatoie", "Shortcuts") }
+    static func keySourceEnvironment(for kind: ProviderKind) -> String {
+        let name = Secrets.environmentVariable(for: kind)
+        return t6("Da \(name)", "From \(name)", "Desde \(name)", "Depuis \(name)", "Aus \(name)", "De \(name)")
+    }
+    static func keySourceFile(for kind: ProviderKind) -> String {
+        let name = Secrets.keyFile(for: kind).lastPathComponent
+        return t6("Da ~/.config/voce/\(name)", "From ~/.config/voce/\(name)",
+                  "Desde ~/.config/voce/\(name)", "Depuis ~/.config/voce/\(name)",
+                  "Aus ~/.config/voce/\(name)", "De ~/.config/voce/\(name)")
+    }
     static var keyHelp: String {
         t("La chiave si salva nel Portachiavi di macOS. Non viene mai scritta nei log.",
           "The key is stored in the macOS Keychain. It is never written to logs.")
@@ -423,8 +480,8 @@ enum Copy {
     static var reportProblem: String { t("Segnala un problema", "Report a problem") }
     static var version: String { t("Versione", "Version") }
     static var privacyNote: String {
-        t("L'audio viene inviato a OpenRouter per la trascrizione. Nessun altro dato lascia il Mac.",
-          "Audio is sent to OpenRouter for transcription. No other data leaves the Mac.")
+        t("L'audio viene inviato solo al provider configurato per la trascrizione. Nessun altro dato lascia il Mac.",
+          "Audio is sent only to your configured provider for transcription. No other data leaves the Mac.")
     }
 
     static var saved: String { t("Salvata", "Saved") }
@@ -493,6 +550,7 @@ enum Copy {
         t("Trascina un audio sull'icona per trascriverlo.", "Drop an audio file on the icon to transcribe it.")
     }
     static var aboutCredits: String {
-        t("Trascrizione audio per macOS, con OpenRouter.", "Audio transcription for macOS, powered by OpenRouter.")
+        t("Trascrizione audio per macOS: OpenRouter, endpoint personalizzati e Azure.",
+          "Audio transcription for macOS: OpenRouter, custom endpoints and Azure.")
     }
 }

@@ -39,11 +39,11 @@ public enum CLI {
             exit(1)
         }
 
-        let model = arguments.model ?? VoceSettings.model
+        let profile = resolvedProfile(for: arguments)
         let language = arguments.language ?? VoceSettings.language
-        let transcriber = Transcriber(model: model, language: language, cleanupEnabled: arguments.cleanup)
+        let transcriber = Transcriber(profile: profile, language: language, cleanupEnabled: arguments.cleanup)
         if !arguments.quiet {
-            fputs("Voce \(VoceVersion.marketing) · \(model.displayName) · \(language.displayName(for: interface))\n", stderr)
+            fputs("Voce \(VoceVersion.marketing) · \(profile.providerName) · \(profile.sttDisplayName) · \(language.displayName(for: interface))\n", stderr)
         }
 
         let group = DispatchGroup()
@@ -72,5 +72,21 @@ public enum CLI {
             }
         }
         group.wait()
+    }
+
+    private static func resolvedProfile(for arguments: CLIArguments) -> ProviderProfile {
+        let kind = arguments.provider ?? VoceSettings.providerKind
+        switch kind {
+        case .openRouter:
+            return .openRouter(model: arguments.model ?? VoceSettings.model)
+        case .customOpenAI:
+            var config = VoceSettings.customOpenAIConfig
+            if let override = arguments.customModelID { config.sttModelID = override }
+            return .customOpenAI(config)
+        case .azureFoundry:
+            var config = VoceSettings.azureFoundryConfig
+            if let override = arguments.customModelID { config.sttModelID = override }
+            return .azureFoundry(config)
+        }
     }
 }

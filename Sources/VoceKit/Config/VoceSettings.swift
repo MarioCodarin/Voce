@@ -11,6 +11,9 @@ public enum VoceSettings {
     public static let didChange = Notification.Name("com.mariocodarin.voce.settingsChanged")
 
     private enum Key {
+        static let providerKind = "voce.providerKind"
+        static let customOpenAI = "voce.customOpenAI"
+        static let azureFoundry = "voce.azureFoundry"
         static let model = "voce.model"
         static let cleanup = "voce.cleanup"
         static let language = "voce.language"
@@ -21,9 +24,42 @@ public enum VoceSettings {
         static let globalShortcut = "voce.globalShortcut"
     }
 
-    // MARK: - Transcription
+    // MARK: - Provider & Models
 
-    /// Closed registry: unknown stored ids fall back to the recommended model.
+    public static var providerKind: ProviderKind {
+        get {
+            guard let raw = defaults.string(forKey: Key.providerKind),
+                  let kind = ProviderKind(rawValue: raw) else {
+                return .openRouter
+            }
+            return kind
+        }
+        set { set(newValue.rawValue, forKey: Key.providerKind) }
+    }
+
+    public static var customOpenAIConfig: CustomOpenAIConfig {
+        get { decode(CustomOpenAIConfig.self, forKey: Key.customOpenAI) ?? .default }
+        set { encode(newValue, forKey: Key.customOpenAI) }
+    }
+
+    public static var azureFoundryConfig: AzureFoundryConfig {
+        get { decode(AzureFoundryConfig.self, forKey: Key.azureFoundry) ?? .default }
+        set { encode(newValue, forKey: Key.azureFoundry) }
+    }
+
+    /// Resolved snapshot of the currently selected provider and its models.
+    public static var activeProvider: ProviderProfile {
+        switch providerKind {
+        case .openRouter:
+            return .openRouter(model: model)
+        case .customOpenAI:
+            return .customOpenAI(customOpenAIConfig)
+        case .azureFoundry:
+            return .azureFoundry(azureFoundryConfig)
+        }
+    }
+
+    /// Closed OpenRouter preset registry: unknown stored ids fall back to the recommended model.
     public static var model: TranscriptionModel {
         get {
             guard let raw = defaults.string(forKey: Key.model),
@@ -84,6 +120,16 @@ public enum VoceSettings {
     private static func bool(_ key: String, default fallback: Bool) -> Bool {
         guard defaults.object(forKey: key) != nil else { return fallback }
         return defaults.bool(forKey: key)
+    }
+
+    private static func decode<T: Decodable>(_ type: T.Type, forKey key: String) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private static func encode<T: Encodable>(_ value: T, forKey key: String) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        set(data, forKey: key)
     }
 
     private static func set(_ value: Any, forKey key: String) {

@@ -1,19 +1,26 @@
 import Foundation
 
-/// Asks OpenRouter whether a key is valid and returns its usage summary.
-/// Used by onboarding and Settings; a failure never blocks saving the key.
+/// Validates API keys and provider endpoints for onboarding and Settings.
 public enum KeyChecker {
     public struct Info: Sendable, Equatable {
         public var label: String?
         public var usage: Double?
         public var limit: Double?
         public var isFreeTier: Bool?
+        public var detail: String?
 
-        public init(label: String? = nil, usage: Double? = nil, limit: Double? = nil, isFreeTier: Bool? = nil) {
+        public init(
+            label: String? = nil,
+            usage: Double? = nil,
+            limit: Double? = nil,
+            isFreeTier: Bool? = nil,
+            detail: String? = nil
+        ) {
             self.label = label
             self.usage = usage
             self.limit = limit
             self.isFreeTier = isFreeTier
+            self.detail = detail
         }
 
         /// Remaining credit when OpenRouter reports a limit; nil for unlimited/free keys.
@@ -23,6 +30,7 @@ public enum KeyChecker {
         }
     }
 
+    /// Validates an OpenRouter API key via `/api/v1/key`.
     public static func check(_ key: String, session: URLSession? = nil) async throws -> Info {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw TranscribeError.missingKey }
@@ -51,15 +59,69 @@ public enum KeyChecker {
             format: "key check status=%d in %.0fms",
             status, Date().timeIntervalSince(started) * 1000
         ))
-        switch status {
-        case 200...299:
-            return parse(data)
-        case 401, 403:
-            throw TranscribeError.unauthorized
-        case 402:
-            throw TranscribeError.insufficientCredit
-        default:
-            throw TranscribeError.server(status: status, message: "HTTP \(status)")
+        try ChatClient.validateHTTPStatus(status, data: data, response: response)
+        return parse(data)
+    }
+
+    /// Validates any configured `ProviderProfile` (OpenRouter key check, Custom `/models`, or Azure Foundry chat ping).
+    public static func check(
+        profile: ProviderProfile,
+        apiKey: String,
+        session: URLSession? = nil
+    ) async throws -> Info {
+        let trimmed = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch profile.kind {
+        case .openRouter:
+            return try await check(trimmed, session: session)
+
+        case .customOpenAI:
+            guard profile.isEndpointConfigured else {
+                throw TranscribeError.server(status: 400, message: "Invalid base URL")
+            }
+            if profile.requiresAPIKey && trimmed.isEmpty {
+                throw TranscribeError.missingKey
+            }
+            let target = profile.modelsURL ?? profile.transcriptionURL
+            var request = URLRequest(url: target)
+            request.httpMethod = "GET"
+            if !trimmed.isEmpty {
+                request.setValue("Bearer \(trimmed)", forHTTPHeaderField: "Authorization")
+            }
+            request.timeoutInterval = TranscriptionConfig.keyTimeout
+            let (data, response) = try await perform(request, session: session)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            try ChatClient.validateHTTPStatus(status, data: data, response: response)
+            return Info(label: profile.providerName, detail: profile.sttModelID)
+
+        case .azureFoundry:
+            guard !trimmed.isEmpty else { throw TranscribeError.missingKey }
+            guard profile.isEndpointConfigured else {
+                throw TranscribeError.server(status: 400, message: "Azure Speech URL is missing")
+            }
+            if profile.chatEndpoint != nil {
+                _ = try await ChatClient.complete(
+                    system: "Reply with OK.",
+                    user: "OK",
+                    profile: profile,
+                    apiKey: trimmed,
+                    maxTokens: 16,
+                    timeout: TranscriptionConfig.keyTimeout,
+                    session: session
+                )
+                return Info(label: profile.providerName, detail: "\(profile.sttModelID) + \(profile.chatModelID)")
+            }
+            return Info(label: profile.providerName, detail: profile.sttModelID)
+        }
+    }
+
+    private static func perform(_ request: URLRequest, session: URLSession?) async throws -> (Data, URLResponse) {
+        do {
+            return try await (session ?? NetworkSession.shared).data(for: request)
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            Log.error(.network, "provider check network failure")
+            throw TranscribeError.network
         }
     }
 

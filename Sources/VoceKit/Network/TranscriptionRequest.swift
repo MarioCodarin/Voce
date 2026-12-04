@@ -1,12 +1,8 @@
 import Foundation
 
-/// Builds the upload body on disk.
-///
-/// A glossary needs JSON, because OpenRouter ignores `prompt` on a multipart request and
-/// only forwards `provider.options`. The audio is base64-encoded in a stream, so a long
-/// recording never sits in memory as one `Data`.
+/// Builds upload bodies on disk for OpenRouter, Custom OpenAI-compatible, and Azure Speech endpoints.
 enum TranscriptionRequest {
-    /// Writes the body and returns the Content-Type to send with it.
+    /// Writes an OpenRouter transcription body and returns the Content-Type to send with it.
     static func write(
         audio fileURL: URL,
         terms: [String],
@@ -43,6 +39,58 @@ enum TranscriptionRequest {
 
         try writeStreamingJSON(header: header, audio: fileURL, footer: footer, to: destination)
         return "application/json"
+    }
+
+    /// Writes a standard OpenAI-compatible `multipart/form-data` transcription request.
+    static func writeCustomOpenAI(
+        audio fileURL: URL,
+        terms: [String],
+        modelID: String,
+        language: TranscriptionLanguage,
+        to destination: URL
+    ) throws -> String {
+        let multipart = MultipartBody()
+        var fields: [(name: String, value: String)] = [
+            ("model", modelID),
+            ("response_format", "verbose_json")
+        ]
+        if let code = language.requestValue {
+            fields.append(("language", code))
+        }
+        if !terms.isEmpty {
+            fields.append(("prompt", terms.joined(separator: ", ")))
+        }
+        try multipart.write(fields: fields, file: fileURL, fileFieldName: "file", to: destination)
+        return multipart.contentType
+    }
+
+    /// Writes an Azure Speech `transcriptions:transcribe` multipart request (`audio` + `definition`).
+    static func writeAzureSpeech(
+        audio fileURL: URL,
+        modelID: String,
+        language: TranscriptionLanguage,
+        to destination: URL
+    ) throws -> String {
+        var definition: [String: Any] = [
+            "enhancedMode": [
+                "enabled": true,
+                "model": modelID
+            ]
+        ]
+        if let code = language.requestValue {
+            definition["locales"] = [code]
+        }
+        let definitionData = try JSONSerialization.data(withJSONObject: definition)
+        let definitionJSON = String(decoding: definitionData, as: UTF8.self)
+
+        let multipart = MultipartBody()
+        try multipart.write(
+            fields: [("definition", definitionJSON)],
+            file: fileURL,
+            fileFieldName: "audio",
+            to: destination
+        )
+        return multipart.contentType
     }
 
     /// OpenRouter's `input_audio.format` token for a container extension.
@@ -85,7 +133,7 @@ enum TranscriptionRequest {
         try output.write(contentsOf: Data(footer.utf8))
     }
 
-    /// Minimal JSON string escaping for the controlled values (model id, language, format).
+    /// Minimal JSON string escaping for controlled values (model id, language, format).
     private static func escaped(_ value: String) -> String {
         value
             .replacingOccurrences(of: "\\", with: "\\\\")

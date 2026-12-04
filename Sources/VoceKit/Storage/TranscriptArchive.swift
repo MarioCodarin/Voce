@@ -51,7 +51,7 @@ public struct TranscriptRecord: Codable, Identifiable, Sendable, Equatable {
         self.init(
             createdAt: outcome.createdAt,
             sourceName: sourceName,
-            modelID: outcome.model.rawValue,
+            modelID: outcome.modelID,
             language: outcome.language.rawValue,
             speakerLabel: outcome.speakerLabel,
             durationSeconds: outcome.durationSeconds,
@@ -85,6 +85,8 @@ public struct TranscriptRecord: Codable, Identifiable, Sendable, Equatable {
         TranscriptionOutcome(
             transcript: RichTranscript(segments: segments, text: text, label: speakerLabel),
             model: TranscriptionModel(rawValue: modelID) ?? .maiTranscribe2,
+            modelID: modelID,
+            modelDisplayName: modelName,
             durationSeconds: durationSeconds,
             language: TranscriptionLanguage(rawValue: language) ?? .italian,
             speakerLabel: speakerLabel,

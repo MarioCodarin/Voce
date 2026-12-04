@@ -6,68 +6,24 @@ public enum SummaryPass {
     public static func summarize(
         text: String,
         language: TranscriptionLanguage,
+        profile: ProviderProfile = VoceSettings.activeProvider,
         apiKey: String? = nil,
         session: URLSession? = nil
     ) async throws -> String {
-        let key = apiKey ?? Secrets.openRouterKey
-        guard !key.isEmpty else { throw TranscribeError.missingKey }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw TranscribeError.emptyTranscript
         }
-
-        var request = URLRequest(url: TranscriptionConfig.chatEndpoint)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(TranscriptionConfig.appTitle, forHTTPHeaderField: "X-Title")
-        request.setValue(TranscriptionConfig.referer, forHTTPHeaderField: "HTTP-Referer")
-        request.timeoutInterval = TranscriptionConfig.cleanupTimeout + 60
-
-        let payload: [String: Any] = [
-            "model": TranscriptionConfig.summaryModel,
-            "temperature": 0.2,
-            "messages": [
-                ["role": "system", "content": systemPrompt(for: language)],
-                ["role": "user", "content": text]
-            ]
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-
-        let started = Date()
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await (session ?? NetworkSession.shared).data(for: request)
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch {
-            Log.error(.network, "summary network failure")
-            throw TranscribeError.network
-        }
-
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        Log.info(.network, String(
-            format: "summary status=%d in %.0fms",
-            status, Date().timeIntervalSince(started) * 1000
-        ))
-        switch status {
-        case 200...299:
-            break
-        case 401, 403:
-            throw TranscribeError.unauthorized
-        case 402:
-            throw TranscribeError.insufficientCredit
-        case 408, 504:
-            throw TranscribeError.timeout
-        default:
-            let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error.message
-            throw TranscribeError.server(status: status, message: message ?? "HTTP \(status)")
-        }
-
-        guard let content = ChatBody.contentOf(data), !content.isEmpty else {
-            throw TranscribeError.server(status: status, message: "Empty summary")
-        }
-        Log.info(.transcription, "summary chars=\(content.count)")
+        let content = try await ChatClient.complete(
+            system: systemPrompt(for: language),
+            user: text,
+            profile: profile,
+            apiKey: apiKey,
+            temperature: 0.2,
+            maxTokens: 2048,
+            timeout: TranscriptionConfig.cleanupTimeout + 60,
+            session: session
+        )
+        Log.info(.transcription, "summary provider=\(profile.kind.rawValue) chars=\(content.count)")
         return content
     }
 
@@ -88,23 +44,5 @@ public enum SummaryPass {
         case .portuguese:
             return "Resume reuniões. Responde em português com secções Markdown: 'Resumo' (5-8 pontos), 'Decisões' e 'Ações' com responsável e prazo apenas quando indicados. Não inventes factos, nomes, responsáveis ou datas; omite uma secção sem evidência. Sê conciso."
         }
-    }
-
-    private struct ChatBody: Decodable {
-        var choices: [Choice]?
-        struct Choice: Decodable { var message: Message? }
-        struct Message: Decodable { var content: String? }
-
-        static func contentOf(_ data: Data) -> String? {
-            guard let body = try? JSONDecoder().decode(ChatBody.self, from: data),
-                  let content = body.choices?.first?.message?.content?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !content.isEmpty else { return nil }
-            return content
-        }
-    }
-
-    private struct ErrorBody: Decodable {
-        struct Payload: Decodable { let message: String }
-        let error: Payload
     }
 }
