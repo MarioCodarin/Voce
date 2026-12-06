@@ -100,6 +100,7 @@ enum TranscriptionRequest {
         case "wav": "wav"
         case "flac": "flac"
         case "ogg": "ogg"
+        case "opus": "opus"
         case "webm": "webm"
         case "aac": "aac"
         case "m4a", "mp4": "m4a"

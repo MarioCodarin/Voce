@@ -93,6 +93,11 @@ struct TranscriptionRequestTests {
         #expect(phrases == terms)
     }
 
+    @Test func opusUsesTheOpusUploadFormat() {
+        let url = URL(fileURLWithPath: "/tmp/voice-note.opus")
+        #expect(TranscriptionRequest.format(for: url) == "opus")
+    }
+
     @Test func largeAudioStreamsThroughBase64() throws {
         let (audio, body) = try temporaryPair(ext: "mp3")
         defer { cleanup(audio, body) }

@@ -164,4 +164,10 @@ struct AudioFormatTests {
         #expect(AudioFormat.isSupported(extension: "webm"))
         #expect(!AudioFormat.isSupported(extension: "mkv"))
     }
+
+    @Test func opusIsAcceptedAsOggAudio() {
+        #expect(AudioFormat.isSupported(extension: "opus"))
+        #expect(AudioFormat.isSupported(extension: "OPUS"))
+        #expect(AudioFormat.mimeType(for: "opus") == "audio/ogg")
+    }
 }

@@ -26,6 +26,7 @@ recordings/
 *.aiff
 *.aac
 *.ogg
+*.opus
 *.webm
 *.mp4
 *.mov

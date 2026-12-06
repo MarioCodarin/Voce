@@ -39,7 +39,7 @@ After a batch, every completed file stays one click away:
 ## Features
 
 - Drag one or many files anywhere on the window, or press `⌘O`. They are transcribed one after another; a compact list shows the batch and the result keeps every file one click away.
-- Supported: `m4a`, `mp3`, `wav`, `flac`, `aac`, `mp4`, `mov`, `ogg`, `webm`. Video files are read as audio tracks.
+- Supported: `m4a`, `mp3`, `wav`, `flac`, `aac`, `mp4`, `mov`, `ogg`, `opus`, `webm`. Video files are read as audio tracks.
 - Long recordings are split per model, with overlap, then stitched without duplicated words at the cuts.
 - Speaker turns, optional punctuation/casing pass that never rewrites words.
 - Audio language: **Automatic**, **Italiano**, **English**, **Español**, **Français**, **Deutsch**, **Português** (per job, from Settings).
@@ -207,7 +207,7 @@ scripts/
 
 Voce trasforma l'audio di una riunione in testo ordinato, con chi parla, punteggiatura e sottotitoli. Funziona interamente sul Mac tranne l'audio, che viene inviato a OpenRouter con la tua chiave.
 
-- Trascina un file nella finestra o premi `⌘O`; supporta m4a, mp3, wav, flac, aac, mp4, ogg, webm.
+- Trascina un file nella finestra o premi `⌘O`; supporta m4a, mp3, wav, flac, aac, mp4, ogg, opus, webm.
 - La chiave OpenRouter si inserisce al primo avvio e resta nel Portachiavi. Non è mai nel repository.
 - Il modello predefinito è MAI-Transcribe 2 (~$0,16 per 90 minuti) e riconosce chi parla.
 - Puoi copiare, salvare in `.txt`, esportare `.srt`/`.vtt` e rinominare i parlanti.

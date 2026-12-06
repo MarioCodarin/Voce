@@ -33,12 +33,12 @@ public enum TranscribeError: LocalizedError, Equatable {
         switch self {
         case .unsupportedFormat:
             return pick(
-                "Formato non supportato. Usa m4a, mp3, wav, flac, aac, mp4, mov, ogg o webm.",
-                "Unsupported format. Use m4a, mp3, wav, flac, aac, mp4, mov, ogg or webm.",
-                "Formato no compatible. Usa m4a, mp3, wav, flac, aac, mp4, mov, ogg o webm.",
-                "Format non pris en charge. Utilisez m4a, mp3, wav, flac, aac, mp4, mov, ogg ou webm.",
-                "Nicht unterstütztes Format. Verwende m4a, mp3, wav, flac, aac, mp4, mov, ogg oder webm.",
-                "Formato não suportado. Usa m4a, mp3, wav, flac, aac, mp4, mov, ogg ou webm."
+                "Formato non supportato. Usa m4a, mp3, wav, flac, aac, mp4, mov, ogg, opus o webm.",
+                "Unsupported format. Use m4a, mp3, wav, flac, aac, mp4, mov, ogg, opus or webm.",
+                "Formato no compatible. Usa m4a, mp3, wav, flac, aac, mp4, mov, ogg, opus o webm.",
+                "Format non pris en charge. Utilisez m4a, mp3, wav, flac, aac, mp4, mov, ogg, opus ou webm.",
+                "Nicht unterstütztes Format. Verwende m4a, mp3, wav, flac, aac, mp4, mov, ogg, opus oder webm.",
+                "Formato não suportado. Usa m4a, mp3, wav, flac, aac, mp4, mov, ogg, opus ou webm."
             )
         case .unreadableAudio:
             return pick(

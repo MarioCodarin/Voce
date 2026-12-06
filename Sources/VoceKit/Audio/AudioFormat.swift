@@ -11,6 +11,7 @@ public enum AudioFormat {
         "mp4": "audio/mp4",
         "mov": "video/quicktime",
         "ogg": "audio/ogg",
+        "opus": "audio/ogg",
         "webm": "audio/ogg"
     ]
 
