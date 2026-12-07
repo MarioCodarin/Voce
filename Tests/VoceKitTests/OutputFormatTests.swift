@@ -10,7 +10,7 @@ struct OutputFormatTests {
                     TranscriptSegment(speaker: 2, text: "Buongiorno", start: 5)
                 ]
             ),
-            model: .maiTranscribe2,
+            model: .maiTranscribe25,
             durationSeconds: 10,
             language: .italian,
             speakerLabel: "Parlante"

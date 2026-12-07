@@ -12,13 +12,13 @@ extension VoceController {
             render(.idle)
             appState.hasCredentials = true
             appState.providerName = "OpenRouter"
-            appState.modelName = TranscriptionModel.maiTranscribe2.displayName
+            appState.modelName = TranscriptionModel.maiTranscribe25.displayName
             appState.historyEnabled = true
             appState.recent = [
                 TranscriptSummary(
                     createdAt: Date().addingTimeInterval(-3600),
                     sourceName: "Riunione del board.m4a",
-                    modelID: TranscriptionModel.maiTranscribe2.rawValue,
+                    modelID: TranscriptionModel.maiTranscribe25.rawValue,
                     language: "it",
                     durationSeconds: 5_420,
                     wordCount: 8_140,
@@ -27,7 +27,7 @@ extension VoceController {
                 TranscriptSummary(
                     createdAt: Date().addingTimeInterval(-86_400),
                     sourceName: "Intervista di esempio.m4a",
-                    modelID: TranscriptionModel.maiTranscribe2.rawValue,
+                    modelID: TranscriptionModel.maiTranscribe25.rawValue,
                     language: "it",
                     durationSeconds: 1_860,
                     wordCount: 2_310,
@@ -47,14 +47,14 @@ extension VoceController {
             render(.idle)
             appState.hasCredentials = true
             appState.providerName = "OpenRouter"
-            appState.modelName = TranscriptionModel.maiTranscribe2.displayName
+            appState.modelName = TranscriptionModel.maiTranscribe25.displayName
             appState.historyEnabled = true
             appState.recent = []
         case "setup":
             render(.idle)
             appState.hasCredentials = false
             appState.providerName = "OpenRouter"
-            appState.modelName = TranscriptionModel.maiTranscribe2.displayName
+            appState.modelName = TranscriptionModel.maiTranscribe25.displayName
             appState.historyEnabled = true
             appState.recent = []
         case "error":
@@ -66,7 +66,7 @@ extension VoceController {
             ) {}
         case "working", "waiting":
             appState.workingFileName = "Intervista di esempio.m4a"
-            appState.workingModelName = TranscriptionModel.maiTranscribe2.displayName
+            appState.workingModelName = TranscriptionModel.maiTranscribe25.displayName
             appState.workingStartedAt = Date()
             appState.queueItems = []
             render(.working)
@@ -89,7 +89,7 @@ extension VoceController {
                 QueueItem(name: "Lezione di prova.m4a", state: .pending)
             ]
             appState.workingFileName = "Riunione del board.m4a"
-            appState.workingModelName = TranscriptionModel.maiTranscribe2.displayName
+            appState.workingModelName = TranscriptionModel.maiTranscribe25.displayName
             appState.workingStartedAt = Date()
             appState.queueItems = queue
             render(.working)
@@ -105,7 +105,7 @@ extension VoceController {
                     TranscriptSegment(speaker: 1, text: String(repeating: paragraph, count: 4), start: 0),
                     TranscriptSegment(speaker: 2, text: "Esatto, e poi c'è il tema dei nomi: senza un glossario il modello li sbaglia quasi sempre.", start: 3720)
                 ]),
-                model: .maiTranscribe2,
+                model: .maiTranscribe25,
                 durationSeconds: 3720
             )
             let session = Session(
@@ -125,7 +125,7 @@ extension VoceController {
                     TranscriptSegment(speaker: 2, text: "Primo punto: il budget per il viaggio.", start: 5),
                     TranscriptSegment(speaker: 1, text: "Va bene, lo approviamo.", start: 9)
                 ]),
-                model: .maiTranscribe2,
+                model: .maiTranscribe25,
                 durationSeconds: 14
             )
             let session = Session(
@@ -145,7 +145,7 @@ extension VoceController {
                     TranscriptSegment(speaker: 1, text: "Ciao a tutti, questa è una prova di modifica del testo trascritto. Puoi correggere un nome o una frase senza toccare i sottotitoli.", start: 0),
                     TranscriptSegment(speaker: 2, text: "Perfetto, così il testo copiato e salvato è sempre quello giusto.", start: 20)
                 ]),
-                model: .maiTranscribe2,
+                model: .maiTranscribe25,
                 durationSeconds: 90
             )
             let session = Session(
@@ -168,7 +168,7 @@ extension VoceController {
                         TranscriptSegment(speaker: 1, text: String(repeating: paragraph, count: 2), start: 0),
                         TranscriptSegment(speaker: 2, text: "Chiudo io con una nota: la prossima riunione è giovedì.", start: 120)
                     ]),
-                    model: .maiTranscribe2,
+                    model: .maiTranscribe25,
                     durationSeconds: 600
                 )
                 completedSessions.append(Session(

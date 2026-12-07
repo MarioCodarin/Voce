@@ -65,8 +65,11 @@ enum TranscriptionRequest {
     }
 
     /// Writes an Azure Speech `transcriptions:transcribe` multipart request (`audio` + `definition`).
+    /// MAI-Transcribe 2.5 takes the glossary as `phraseList` (up to 10,000 terms) and labels
+    /// speakers when `diarization` is on, so the Azure path gets the same hints as OpenRouter.
     static func writeAzureSpeech(
         audio fileURL: URL,
+        terms: [String],
         modelID: String,
         language: TranscriptionLanguage,
         to destination: URL
@@ -75,10 +78,14 @@ enum TranscriptionRequest {
             "enhancedMode": [
                 "enabled": true,
                 "model": modelID
-            ]
+            ],
+            "diarization": ["enabled": true]
         ]
         if let code = language.requestValue {
             definition["locales"] = [code]
+        }
+        if !terms.isEmpty {
+            definition["phraseList"] = ["phrases": terms]
         }
         let definitionData = try JSONSerialization.data(withJSONObject: definition)
         let definitionJSON = String(decoding: definitionData, as: UTF8.self)

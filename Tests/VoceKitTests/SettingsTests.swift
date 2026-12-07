@@ -13,7 +13,7 @@ struct SettingsTests {
 
     @Test func defaultsAreSensible() {
         _ = freshDefaults()
-        #expect(VoceSettings.model == .maiTranscribe2)
+        #expect(VoceSettings.model == .maiTranscribe25)
         #expect(VoceSettings.cleanupEnabled == true)
         #expect(VoceSettings.language == .italian)
         #expect(VoceSettings.interfaceLanguage == .system)
@@ -57,13 +57,29 @@ struct SettingsTests {
         #expect(active.chatModelID == "llama-3.3-70b-versatile")
     }
 
+    @Test func legacyAzureModelIsUpgradedOnce() {
+        let defaults = freshDefaults()
+        defer { defaults.removePersistentDomain(forName: "VoceSettingsTests") }
+
+        var legacy = AzureFoundryConfig.default
+        legacy.sttModelID = AzureFoundryConfig.legacyDefaultSTTModel
+        VoceSettings.azureFoundryConfig = legacy
+        #expect(VoceSettings.azureFoundryConfig.sttModelID == "mai-transcribe-2.5")
+
+        // A deliberate custom id is left alone.
+        var custom = AzureFoundryConfig.default
+        custom.sttModelID = "MAI-Transcribe-2"
+        VoceSettings.azureFoundryConfig = custom
+        #expect(VoceSettings.azureFoundryConfig.sttModelID == "MAI-Transcribe-2")
+    }
+
     @Test func unknownStoredValueFallsBack() {
         let defaults = freshDefaults()
         defaults.set("future/model-x", forKey: "voce.model")
         defaults.set("xx", forKey: "voce.language")
         defaults.set("docx", forKey: "voce.lastExport")
         defaults.set("future", forKey: "voce.globalShortcut")
-        #expect(VoceSettings.model == .maiTranscribe2)
+        #expect(VoceSettings.model == .maiTranscribe25)
         #expect(VoceSettings.language == .italian)
         #expect(VoceSettings.lastExportFormat == .text)
         #expect(VoceSettings.globalShortcut == .optionCommandV)
@@ -71,16 +87,16 @@ struct SettingsTests {
     }
 
     @Test func chunkSizes() {
-        #expect(TranscriptionModel.maiTranscribe2.chunkSeconds == 600)
+        #expect(TranscriptionModel.maiTranscribe25.chunkSeconds == 600)
         #expect(TranscriptionModel.scribeV2.chunkSeconds == 240)
         #expect(TranscriptionModel.voxtralSmall3.chunkSeconds == 300)
         #expect(TranscriptionModel.whisperLargeV3.chunkSeconds == 300)
-        #expect(TranscriptionModel.maiTranscribe2.overlapSeconds == 3)
+        #expect(TranscriptionModel.maiTranscribe25.overlapSeconds == 3)
         #expect(TranscriptionModel.whisperLargeV3.overlapSeconds == 2)
     }
 
     @Test func maiOptionsCarryDiarizationAndPhraseList() {
-        let opts = TranscriptionModel.maiTranscribe2.providerOptions(glossaryTerms: ["ACME", "Rossi"]) as! [String: [String: Any]]
+        let opts = TranscriptionModel.maiTranscribe25.providerOptions(glossaryTerms: ["ACME", "Rossi"]) as! [String: [String: Any]]
         #expect((opts["azure"]!["diarization"] as! [String: Bool])["enabled"] == true)
         let phrases = ((opts["azure"]!["phraseList"] as! [String: Any])["phrases"] as! [String])
         #expect(phrases == ["ACME", "Rossi"])

@@ -85,7 +85,7 @@ public struct AzureFoundryConfig: Codable, Equatable, Sendable {
         displayName: "Azure AI Foundry",
         speechURLString: "",
         chatBaseURLString: "",
-        sttModelID: "mai-transcribe-2",
+        sttModelID: "mai-transcribe-2.5",
         chatModelID: "gpt-6-luna",
         supportsSamplingParameters: false,
         reasoningEffort: "low",
@@ -93,11 +93,15 @@ public struct AzureFoundryConfig: Codable, Equatable, Sendable {
         overlapSeconds: 3
     )
 
+    /// The model id shipped before MAI-Transcribe 2.5. Stored configs that still
+    /// carry it are upgraded once when read.
+    public static let legacyDefaultSTTModel = "mai-transcribe-2"
+
     public init(
         displayName: String = AzureFoundryConfig.default.displayName,
         speechURLString: String = "",
         chatBaseURLString: String = "",
-        sttModelID: String = "mai-transcribe-2",
+        sttModelID: String = "mai-transcribe-2.5",
         chatModelID: String = "gpt-6-luna",
         supportsSamplingParameters: Bool = false,
         reasoningEffort: String = "low",
@@ -166,7 +170,9 @@ public struct ProviderProfile: Sendable, Equatable {
     }
 
     public static func openRouter(model: TranscriptionModel = VoceSettings.model) -> ProviderProfile {
-        ProviderProfile(
+        let chatModel = TranscriptionConfig.cleanupModel
+        let reasoning = isReasoningModel(chatModel)
+        return ProviderProfile(
             kind: .openRouter,
             providerName: "OpenRouter",
             transcriptionURL: TranscriptionConfig.endpoint,
@@ -174,13 +180,13 @@ public struct ProviderProfile: Sendable, Equatable {
             modelsURL: nil,
             sttModelID: model.rawValue,
             sttDisplayName: model.displayName,
-            chatModelID: TranscriptionConfig.cleanupModel,
+            chatModelID: chatModel,
             openRouterModel: model,
             chunkSeconds: model.chunkSeconds,
             overlapSeconds: model.overlapSeconds,
             requiresAPIKey: true,
-            supportsSamplingParameters: true,
-            reasoningEffort: nil
+            supportsSamplingParameters: !reasoning,
+            reasoningEffort: reasoning ? "low" : nil
         )
     }
 
@@ -218,7 +224,7 @@ public struct ProviderProfile: Sendable, Equatable {
             }
             return url
         }()
-        let sttModel = config.sttModelID.trimmedOrFallback("mai-transcribe-2")
+        let sttModel = config.sttModelID.trimmedOrFallback("mai-transcribe-2.5")
         let chatModel = config.chatModelID.trimmedOrFallback("gpt-6-luna")
         let name = config.displayName.trimmedOrFallback("Azure AI Foundry")
         let useReasoning = !config.supportsSamplingParameters || isReasoningModel(chatModel)

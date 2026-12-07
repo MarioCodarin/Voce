@@ -319,7 +319,7 @@ struct ProviderFormView: View {
                 labeledField(Copy.chatBaseURLLabel, text: $draft.azureConfig.chatBaseURLString, placeholder: "https://<resource>.services.ai.azure.com/openai/v1", mono: true)
 
                 HStack(spacing: Space.m) {
-                    labeledField(Copy.sttModelLabel, text: $draft.azureConfig.sttModelID, placeholder: "mai-transcribe-2", mono: true)
+                    labeledField(Copy.sttModelLabel, text: $draft.azureConfig.sttModelID, placeholder: "mai-transcribe-2.5", mono: true)
                     labeledField(Copy.chatModelLabel, text: $draft.azureConfig.chatModelID, placeholder: "gpt-6-luna", mono: true)
                 }
 

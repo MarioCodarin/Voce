@@ -19,9 +19,12 @@ enum TranscriptionConfig {
     /// Total attempts per chunk for transient failures (network, 429, 5xx).
     static let maxAttempts = 6
 
-    /// Cheap chat model for the cleanup pass and the optional summary.
-    static let cleanupModel = "openai/gpt-4o-mini"
-    static let summaryModel = "openai/gpt-4o-mini"
+    /// Chat model for the cleanup pass and the optional summary. GPT-6 Luna is the model
+    /// DaveAI uses to clean ASR text: it fixes names and acronyms from the glossary, not
+    /// just punctuation. Reasoning models ignore `temperature`, so `ChatClient` switches
+    /// to `max_completion_tokens` + `reasoning_effort` for them.
+    static let cleanupModel = "openai/gpt-6-luna"
+    static let summaryModel = "openai/gpt-6-luna"
     static let cleanupTimeout: TimeInterval = 120
     /// Long meetings are polished in chunks this size so output never gets truncated.
     static let cleanupChunkCharacters = 12_000

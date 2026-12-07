@@ -172,6 +172,7 @@ struct ProviderTests {
 
         _ = try TranscriptionRequest.writeAzureSpeech(
             audio: audio,
+            terms: ["ESN MoRe", "OdG"],
             modelID: "mai-transcribe-2.5",
             language: .italian,
             to: body
@@ -180,6 +181,8 @@ struct ProviderTests {
         #expect(multipartText.contains("name=\"audio\";"))
         #expect(multipartText.contains("mai-transcribe-2.5"))
         #expect(multipartText.contains("\"locales\":[\"it\"]"))
+        #expect(multipartText.contains("\"diarization\":{\"enabled\":true}"))
+        #expect(multipartText.contains("\"phraseList\":{\"phrases\":[\"ESN MoRe\",\"OdG\"]}"))
 
         let response = HTTPURLResponse(
             url: URL(string: "https://example.cognitiveservices.azure.com")!,

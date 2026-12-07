@@ -1,34 +1,49 @@
 import Foundation
 
 /// One chat call per transcript chunk that restores punctuation, casing and
-/// paragraph breaks. It never rewords: a polish is accepted only when the word count
-/// stays within ±5%, at least 95% of the words survive, and no speaker label is lost.
-/// Any failure — network, bad status, drift — returns that chunk untouched.
+/// paragraph breaks, and fixes the names and acronyms the model misheard — the same
+/// job DaveAI's cleanup does. It never rewords: a polish is accepted only when the word
+/// count stays within ±10%, at least 85% of the words survive, and no speaker label is
+/// lost. Any failure — network, bad status, drift — returns that chunk untouched.
 enum CleanupPass {
     /// Progress is reported as (chunk index, chunk count), both 1-based.
     typealias ChunkProgress = (Int, Int) -> Void
 
-    static func systemPrompt(language: TranscriptionLanguage, speakerLabel: String) -> String {
+    /// How many glossary terms ride along in the prompt. The file can hold 2,000; sending
+    /// all of them with every chunk would cost more than it fixes.
+    static let maxGlossaryTerms = 200
+
+    /// Terms are hints, not orders: the guard below still rejects a rewrite.
+    static func systemPrompt(
+        language: TranscriptionLanguage,
+        speakerLabel: String,
+        glossary: [String] = []
+    ) -> String {
+        let body: String
         switch language {
         case .english:
-            return "Restore punctuation, capitalization and paragraph breaks at every speaker change. Do NOT change the words, do NOT normalize dialect, do NOT summarize. Keep every label in the form '\(speakerLabel) N:'. Reply with the transcript only."
+            body = "Restore punctuation, capitalization and paragraph breaks at every speaker change. Fix only obvious ASR mistakes in names and acronyms using the glossary below: change the spelling, do NOT reword anything else, do NOT normalize dialect, do NOT summarize, do NOT add facts. Keep every label in the form '\(speakerLabel) N:'. Reply with the transcript only."
         case .italian, .automatic:
-            return "Rimetti punteggiatura, maiuscole e capoversi a ogni cambio di parlante. NON cambiare le parole, NON normalizzare il dialetto, NON riassumere. Conserva ogni etichetta come '\(speakerLabel) N:'. Rispondi con la sola trascrizione."
+            body = "Rimetti punteggiatura, maiuscole e capoversi a ogni cambio di parlante. Correggi solo gli errori ASR evidenti di nomi e sigle usando il glossario qui sotto: cambia la grafia, NON riformulare nient'altro, NON normalizzare il dialetto, NON riassumere, NON aggiungere fatti. Conserva ogni etichetta come '\(speakerLabel) N:'. Rispondi con la sola trascrizione."
         case .spanish:
-            return "Restaura la puntuación, las mayúsculas y los párrafos en cada cambio de hablante. NO cambies las palabras, NO normalices el dialecto, NO resumas. Conserva cada etiqueta como '\(speakerLabel) N:'. Responde solo con la transcripción."
+            body = "Restaura la puntuación, las mayúsculas y los párrafos en cada cambio de hablante. Corrige solo errores ASR evidentes de nombres y siglas usando el glosario de abajo: cambia la grafía, NO reformules nada más, NO normalices el dialecto, NO resumas, NO añadas hechos. Conserva cada etiqueta como '\(speakerLabel) N:'. Responde solo con la transcripción."
         case .french:
-            return "Rétablis la ponctuation, les majuscules et les paragraphes à chaque changement d'intervenant. NE change pas les mots, NE normalise pas le dialecte, NE résume pas. Conserve chaque étiquette sous la forme '\(speakerLabel) N:'. Réponds uniquement avec la transcription."
+            body = "Rétablis la ponctuation, les majuscules et les paragraphes à chaque changement d'intervenant. Corrige uniquement les erreurs ASR évidentes de noms et de sigles avec le glossaire ci-dessous : change l'orthographe, NE reformule rien d'autre, NE normalise pas le dialecte, NE résume pas, N'ajoute aucun fait. Conserve chaque étiquette sous la forme '\(speakerLabel) N:'. Réponds uniquement avec la transcription."
         case .german:
-            return "Stelle Zeichensetzung, Großschreibung und Absätze bei jedem Sprecherwechsel wieder her. Ändere KEINE Wörter, normalisiere keinen Dialekt, fasse nicht zusammen. Behalte jede Kennzeichnung als '\(speakerLabel) N:'. Antworte nur mit dem Transkript."
+            body = "Stelle Zeichensetzung, Großschreibung und Absätze bei jedem Sprecherwechsel wieder her. Korrigiere nur offensichtliche ASR-Fehler bei Namen und Abkürzungen anhand des Glossars unten: ändere die Schreibweise, formuliere NICHTS anderes um, normalisiere keinen Dialekt, fasse nicht zusammen, erfinde keine Fakten. Behalte jede Kennzeichnung als '\(speakerLabel) N:'. Antworte nur mit dem Transkript."
         case .portuguese:
-            return "Restaura a pontuação, as maiúsculas e os parágrafos em cada mudança de falante. NÃO alteres as palavras, NÃO normalizes o dialeto, NÃO resumas. Mantém cada etiqueta como '\(speakerLabel) N:'. Responde apenas com a transcrição."
+            body = "Restaura a pontuação, as maiúsculas e os parágrafos em cada mudança de falante. Corrige apenas erros ASR evidentes de nomes e siglas com o glossário abaixo: muda a grafia, NÃO reformules mais nada, NÃO normalizes o dialeto, NÃO resumas, NÃO acrescentes factos. Mantém cada etiqueta como '\(speakerLabel) N:'. Responde apenas com a transcrição."
         }
+        guard !glossary.isEmpty else { return body }
+        let terms = glossary.prefix(maxGlossaryTerms)
+        return body + "\n\nGlossario / Glossary:\n" + terms.joined(separator: ", ")
     }
 
     static func polish(
         _ text: String,
         language: TranscriptionLanguage = .italian,
         speakerLabel: String = "Parlante",
+        glossary: [String] = [],
         profile: ProviderProfile = VoceSettings.activeProvider,
         apiKey: String? = nil,
         session: URLSession? = nil,
@@ -41,7 +56,7 @@ enum CleanupPass {
         guard !text.isEmpty else { return text }
 
         let chunks = chunked(text, limit: TranscriptionConfig.cleanupChunkCharacters)
-        Log.debug(.transcription, "cleanup provider=\(profile.kind.rawValue) chunks=\(chunks.count) chars=\(text.count)")
+        Log.debug(.transcription, "cleanup provider=\(profile.kind.rawValue) chunks=\(chunks.count) chars=\(text.count) glossary=\(glossary.count)")
 
         var polished: [String] = []
         polished.reserveCapacity(chunks.count)
@@ -54,6 +69,7 @@ enum CleanupPass {
                 key: key,
                 language: language,
                 speakerLabel: speakerLabel,
+                glossary: glossary,
                 session: session
             )
             polished.append(result)
@@ -108,26 +124,35 @@ enum CleanupPass {
         return result
     }
 
+    /// A fixed 2,500-token budget truncates the reply on a full 12,000-character chunk,
+    /// and a truncated reply fails the guard and is thrown away. Scale with the chunk.
+    static func maxTokens(for text: String) -> Int {
+        let estimated = Int(Double(text.count) / 3.5) + 800
+        return min(max(estimated, 1200), 8000)
+    }
+
     private static func polishChunk(
         _ text: String,
         profile: ProviderProfile,
         key: String,
         language: TranscriptionLanguage,
         speakerLabel: String,
+        glossary: [String],
         session: URLSession?
     ) async -> String {
         do {
             let content = try await ChatClient.complete(
-                system: systemPrompt(language: language, speakerLabel: speakerLabel),
+                system: systemPrompt(language: language, speakerLabel: speakerLabel, glossary: glossary),
                 user: text,
                 profile: profile,
                 apiKey: key,
                 temperature: 0,
-                maxTokens: 2500,
+                maxTokens: maxTokens(for: text),
                 timeout: TranscriptionConfig.cleanupTimeout,
                 session: session
             )
             guard acceptable(input: text, polished: content, speakerLabel: speakerLabel) else {
+                Log.info(.transcription, "cleanup rejected: words drifted too far")
                 return text
             }
             return content
@@ -141,7 +166,7 @@ enum CleanupPass {
         let revised = words(in: polished)
         guard !original.isEmpty, !revised.isEmpty else { return false }
         let biggest = max(original.count, revised.count)
-        guard Double(abs(original.count - revised.count)) / Double(biggest) <= 0.05 else { return false }
+        guard Double(abs(original.count - revised.count)) / Double(biggest) <= 0.10 else { return false }
 
         var remaining = Dictionary(original.map { ($0, 1) }, uniquingKeysWith: +)
         var common = 0
@@ -151,7 +176,7 @@ enum CleanupPass {
                 common += 1
             }
         }
-        guard Double(common) / Double(biggest) >= 0.95 else { return false }
+        guard Double(common) / Double(biggest) >= 0.85 else { return false }
         return labels(in: input, speakerLabel: speakerLabel) == labels(in: polished, speakerLabel: speakerLabel)
     }
 

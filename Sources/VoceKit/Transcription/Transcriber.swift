@@ -52,6 +52,8 @@ public struct Transcriber: Sendable {
     private let language: TranscriptionLanguage
     private let speakerLabel: String
     private let cleanupEnabled: Bool
+    /// Snapshot of the glossary at init, so STT and cleanup see the same terms.
+    private let glossaryTerms: [String]
 
     public init(
         model: TranscriptionModel = VoceSettings.model,
@@ -84,9 +86,10 @@ public struct Transcriber: Sendable {
         self.language = language
         self.speakerLabel = speakerLabel ?? language.speakerLabel(for: VoceSettings.interfaceLanguage)
         self.cleanupEnabled = cleanupEnabled
+        self.glossaryTerms = Glossary.terms
         self.client = OpenRouterClient(
             profile: profile,
-            glossaryTerms: Glossary.terms,
+            glossaryTerms: glossaryTerms,
             language: language
         )
     }
@@ -103,6 +106,7 @@ public struct Transcriber: Sendable {
         self.language = language
         self.speakerLabel = speakerLabel
         self.cleanupEnabled = cleanupEnabled
+        self.glossaryTerms = []
     }
 
     public func transcribe(fileURL: URL, onProgress: @escaping Progress) async throws -> TranscriptionOutcome {
@@ -204,6 +208,7 @@ public struct Transcriber: Sendable {
                 transcript.text,
                 language: language,
                 speakerLabel: speakerLabel,
+                glossary: glossaryTerms,
                 profile: profile,
                 onProgress: { index, total in
                     // The last 10% is the cleanup pass; split it across its chunks.
@@ -227,7 +232,7 @@ public struct Transcriber: Sendable {
         ))
         return TranscriptionOutcome(
             transcript: transcript,
-            model: profile.openRouterModel ?? .maiTranscribe2,
+            model: profile.openRouterModel ?? .maiTranscribe25,
             modelID: profile.sttModelID,
             modelDisplayName: profile.sttDisplayName,
             providerName: profile.providerName,

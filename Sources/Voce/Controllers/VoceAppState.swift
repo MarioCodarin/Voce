@@ -31,7 +31,7 @@ final class VoceAppState {
     // Idle
     var hasCredentials = true
     var providerName = "OpenRouter"
-    var modelName = "MAI-Transcribe 2"
+    var modelName = "MAI-Transcribe 2.5"
     var languageName = "Italiano"
     var recent: [TranscriptSummary] = []
     var historyEnabled = false

@@ -63,7 +63,7 @@ public struct TranscriptRecord: Codable, Identifiable, Sendable, Equatable {
     }
 
     public var modelName: String {
-        TranscriptionModel(rawValue: modelID)?.displayName ?? modelID
+        TranscriptionModel.displayName(forStoredID: modelID)
     }
 
     public var wordCount: Int {
@@ -84,7 +84,7 @@ public struct TranscriptRecord: Codable, Identifiable, Sendable, Equatable {
     public var outcome: TranscriptionOutcome {
         TranscriptionOutcome(
             transcript: RichTranscript(segments: segments, text: text, label: speakerLabel),
-            model: TranscriptionModel(rawValue: modelID) ?? .maiTranscribe2,
+            model: TranscriptionModel(rawValue: modelID) ?? .maiTranscribe25,
             modelID: modelID,
             modelDisplayName: modelName,
             durationSeconds: durationSeconds,
@@ -140,7 +140,7 @@ public struct TranscriptSummary: Codable, Identifiable, Sendable, Equatable {
     }
 
     public var modelName: String {
-        TranscriptionModel(rawValue: modelID)?.displayName ?? modelID
+        TranscriptionModel.displayName(forStoredID: modelID)
     }
 }
 

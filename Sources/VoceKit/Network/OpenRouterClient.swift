@@ -86,7 +86,7 @@ struct OpenRouterClient: Sendable {
             contentType = try TranscriptionRequest.write(
                 audio: fileURL,
                 terms: glossaryTerms,
-                model: profile.openRouterModel ?? .maiTranscribe2,
+                model: profile.openRouterModel ?? .maiTranscribe25,
                 language: language,
                 to: bodyURL
             )
@@ -101,6 +101,7 @@ struct OpenRouterClient: Sendable {
         case .azureFoundry:
             contentType = try TranscriptionRequest.writeAzureSpeech(
                 audio: fileURL,
+                terms: glossaryTerms,
                 modelID: profile.sttModelID,
                 language: language,
                 to: bodyURL

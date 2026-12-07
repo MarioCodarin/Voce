@@ -9,11 +9,11 @@ struct TranscriptionRequestTests {
         try Data("AUDIO".utf8).write(to: audio)
 
         let type = try TranscriptionRequest.write(
-            audio: audio, terms: ["ACME", "Rossi"], model: .maiTranscribe2,
+            audio: audio, terms: ["ACME", "Rossi"], model: .maiTranscribe25,
             language: .italian, to: body)
         let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: body)) as? [String: Any])
         #expect(type == "application/json")
-        #expect(object["model"] as? String == "microsoft/mai-transcribe-2")
+        #expect(object["model"] as? String == "microsoft/mai-transcribe-2.5")
         #expect(object["language"] as? String == "it")
         #expect(object["response_format"] as? String == "verbose_json")
         #expect(object["timestamp_granularities"] as? [String] == ["word"])
@@ -28,7 +28,7 @@ struct TranscriptionRequestTests {
         try Data("AUDIO".utf8).write(to: audio)
 
         let type = try TranscriptionRequest.write(
-            audio: audio, terms: [], model: .maiTranscribe2, language: .italian, to: body)
+            audio: audio, terms: [], model: .maiTranscribe25, language: .italian, to: body)
         let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: body)) as? [String: Any])
         #expect(type == "application/json")
         let azure = try #require(((object["provider"] as? [String: Any])?["options"] as? [String: Any])?["azure"] as? [String: Any])
@@ -83,7 +83,7 @@ struct TranscriptionRequestTests {
         let terms = ["l'\"Aquila\"", "caffè ☕", "日本語", "emoji 🎉 test"]
 
         _ = try TranscriptionRequest.write(
-            audio: audio, terms: terms, model: .maiTranscribe2, language: .italian, to: body)
+            audio: audio, terms: terms, model: .maiTranscribe25, language: .italian, to: body)
         let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: body)) as? [String: Any])
         let provider = try #require(object["provider"] as? [String: Any])
         let options = try #require(provider["options"] as? [String: Any])
@@ -105,7 +105,7 @@ struct TranscriptionRequestTests {
         try original.write(to: audio)
 
         _ = try TranscriptionRequest.write(
-            audio: audio, terms: [], model: .maiTranscribe2, language: .english, to: body)
+            audio: audio, terms: [], model: .maiTranscribe25, language: .english, to: body)
         let object = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: body)) as? [String: Any])
         let input = try #require(object["input_audio"] as? [String: Any])
         let encoded = try #require(input["data"] as? String)
@@ -119,7 +119,7 @@ struct TranscriptionRequestTests {
         try Data("AUDIO".utf8).write(to: audio)
 
         _ = try TranscriptionRequest.write(
-            audio: audio, terms: ["x"], model: .maiTranscribe2, language: .italian, to: body)
+            audio: audio, terms: ["x"], model: .maiTranscribe25, language: .italian, to: body)
         let attributes = try FileManager.default.attributesOfItem(atPath: body.path)
         let permissions = (attributes[.posixPermissions] as? NSNumber)?.intValue ?? 0
         #expect(permissions & 0o777 == 0o600)

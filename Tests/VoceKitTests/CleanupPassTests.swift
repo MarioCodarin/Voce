@@ -98,8 +98,49 @@ struct CleanupPassTests {
 
     @Test func englishPromptForbidsRewording() {
         let prompt = CleanupPass.systemPrompt(language: .english, speakerLabel: "Speaker")
-        #expect(prompt.contains("Do NOT change the words"))
+        #expect(prompt.contains("do NOT reword anything else"))
         #expect(prompt.contains("'Speaker N:'"))
+    }
+
+    @Test func glossaryReachesThePrompt() {
+        let prompt = CleanupPass.systemPrompt(
+            language: .italian,
+            speakerLabel: "Parlante",
+            glossary: ["ESN MoRe", "OdG"]
+        )
+        #expect(prompt.contains("ESN MoRe, OdG"))
+        #expect(!CleanupPass.systemPrompt(language: .italian, speakerLabel: "Parlante").contains("Glossario"))
+    }
+
+    @Test func glossaryIsCappedInThePrompt() {
+        let terms = (1...300).map { "Termine\($0)" }
+        let prompt = CleanupPass.systemPrompt(language: .italian, speakerLabel: "Parlante", glossary: terms)
+        #expect(prompt.contains("Termine200"))
+        #expect(!prompt.contains("Termine201"))
+    }
+
+    @Test func nameCorrectionIsAccepted() async throws {
+        CleanupStub.reset(status: 200, body: chatBody(
+            content: "Parlante 1: Jolanda ha detto che il WG parte lunedì."))
+        let polished = await CleanupPass.polish(
+            "parlante 1: Yolanda ha detto che il WG parte lunedì",
+            glossary: ["Jolanda"],
+            apiKey: "test",
+            session: stubSession()
+        )
+        #expect(polished == "Parlante 1: Jolanda ha detto che il WG parte lunedì.")
+    }
+
+    @Test func summaryIsRejected() async throws {
+        CleanupStub.reset(status: 200, body: chatBody(content: "Riassunto: si è parlato del board."))
+        let polished = await CleanupPass.polish("uno due tre quattro cinque sei sette otto", apiKey: "test", session: stubSession())
+        #expect(polished == "uno due tre quattro cinque sei sette otto")
+    }
+
+    @Test func tokenBudgetScalesWithTheChunk() {
+        #expect(CleanupPass.maxTokens(for: "ciao") == 1200)
+        #expect(CleanupPass.maxTokens(for: String(repeating: "a", count: 12_000)) > 2500)
+        #expect(CleanupPass.maxTokens(for: String(repeating: "a", count: 200_000)) == 8000)
     }
 
     @Test func longTextIsSplitIntoBoundedChunks() {
@@ -129,6 +170,6 @@ struct CleanupPassTests {
         let object = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
         #expect(object["model"] as? String == TranscriptionConfig.cleanupModel)
         let messages = try #require(object["messages"] as? [[String: String]])
-        #expect(messages.map { $0["content"] ?? "" }.joined().contains("NON cambiare le parole"))
+        #expect(messages.map { $0["content"] ?? "" }.joined().contains("NON riformulare"))
     }
 }

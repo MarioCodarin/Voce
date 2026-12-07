@@ -2,6 +2,22 @@
 
 All notable changes to Voce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] — 2026-12-07
+
+### Added
+
+- **MAI-Transcribe 2.5 as the default model** on OpenRouter (`microsoft/mai-transcribe-2.5`) and on Azure Speech (`mai-transcribe-2.5`). It is faster and more accurate than MAI-Transcribe 2, with better speaker diarization and keyword biasing up to 10,000 terms.
+- **Azure Speech now gets the full hint set:** the glossary travels as `phraseList` and speaker labels are requested with `diarization`. Before, the Azure path sent neither, even though the parser already read speakers.
+- **Cleanup fixes misheard names and acronyms.** The polish pass now receives the glossary and corrects obvious ASR mistakes (Yolanda → Jolanda, VG → WG) instead of punctuation only, the same job DaveAI does. It still never summarizes or adds facts: a reply is accepted only when the word count stays within ±10%, at least 85% of the words survive, and no speaker label is lost.
+
+### Changed
+
+- Cleanup and summary now run on `gpt-6-luna` (OpenRouter), the model DaveAI uses, with `max_completion_tokens` and `reasoning_effort`. `ChatClient` retries once without `reasoning_effort` if a gateway answers 400.
+- The cleanup token budget scales with the chunk instead of a fixed 2,500: a full 12,000-character chunk used to truncate, fail the guard and be silently discarded.
+- Stored Azure configs that still carry the old default `mai-transcribe-2` are upgraded once when read; a deliberately different id is left alone.
+- Settings copy no longer claims the cleanup "never changes words".
+- Version bumped to 3.1.0 (build 9).
+
 ## [3.0.0] — 2026-12-04
 
 ### Added

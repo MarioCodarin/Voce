@@ -413,10 +413,10 @@ enum Copy {
     static var sectionTranscription: String { t("Trascrizione", "Transcription") }
     static var modelLabel: String { t("Modello", "Model") }
     static var audioLanguageLabel: String { t("Lingua dell'audio", "Audio language") }
-    static var cleanupLabel: String { t("Sistema punteggiatura e maiuscole", "Polish punctuation and casing") }
+    static var cleanupLabel: String { t("Sistema punteggiatura, maiuscole e nomi", "Polish punctuation, casing and names") }
     static var cleanupHelp: String {
-        t("Non cambia mai le parole: se il controllo fallisce resta il testo originale.",
-          "Never changes words: if the pass fails, the original text stays.")
+        t("Corregge punteggiatura e gli errori evidenti di nomi e sigle usando il glossario. Se il controllo fallisce resta il testo originale.",
+          "Fixes punctuation and obvious name and acronym mistakes from the glossary. If the check fails, the original text stays.")
     }
 
     static var sectionInterface: String { t("Interfaccia", "Interface") }

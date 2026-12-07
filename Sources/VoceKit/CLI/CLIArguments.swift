@@ -96,7 +96,7 @@ struct CLIArguments: Equatable, Sendable {
         if let raw = option("--model", in: args) {
             if effectiveProvider == .openRouter {
                 guard let parsed = parseModel(raw) else {
-                    throw UsageError(message: "unknown model '\(raw)' (try microsoft/mai-transcribe-2)")
+                    throw UsageError(message: "unknown model '\(raw)' (try microsoft/mai-transcribe-2.5)")
                 }
                 model = parsed
                 customModelID = nil

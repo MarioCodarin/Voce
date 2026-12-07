@@ -86,7 +86,7 @@ Public builds without a Developer ID signature are ad-hoc signed: on first open 
 ## First run
 
 1. Voce opens a welcome sheet: **Create a key on OpenRouter**, paste it, press **Check**.
-2. Choose a model. The default, **MAI-Transcribe 2**, is the most accurate on Italian names and the only one with speaker turns.
+2. Choose a model. The default, **MAI-Transcribe 2.5**, is the most accurate on Italian names and acronyms and the only one with speaker turns.
 3. Choose the audio language (Italian by default; Automatic lets the provider detect it).
 4. Decide whether to keep a local transcript history. It is off by default and never uploaded.
 5. Drop an audio file, or press `⌘O`.
@@ -99,12 +99,12 @@ Prices are approximate, measured on a 90-minute meeting in late 2026. Check Open
 
 | Model | ~90 min | Speakers | Notes |
 | --- | ---: | :---: | --- |
-| MAI-Transcribe 2 (default) | $0.16 | yes | Best Italian names, fast, 10-minute slices |
+| MAI-Transcribe 2.5 (default) | $0.15 | yes | Best Italian names and acronyms, fast, 10-minute slices |
 | Scribe v2 | $0.36 | no | Tidier sentences, slower, 4-minute slices |
 | Voxtral Small 3 | $0.39 | no | Alternative, 5-minute slices |
 | Whisper Large v3 | $0.04 | no | Previous model, 5-minute slices |
 
-The glossary is sent per model: MAI uses Azure's `phraseList`, Whisper uses the legacy prompt fields.
+The glossary is sent per model: MAI-Transcribe 2.5 uses Azure's `phraseList` (up to 10,000 terms) and the cleanup pass also reads it to fix misheard names and acronyms; Whisper uses the legacy prompt fields.
 
 ## Command line
 
@@ -209,7 +209,7 @@ Voce trasforma l'audio di una riunione in testo ordinato, con chi parla, puntegg
 
 - Trascina un file nella finestra o premi `⌘O`; supporta m4a, mp3, wav, flac, aac, mp4, ogg, opus, webm.
 - La chiave OpenRouter si inserisce al primo avvio e resta nel Portachiavi. Non è mai nel repository.
-- Il modello predefinito è MAI-Transcribe 2 (~$0,16 per 90 minuti) e riconosce chi parla.
+- Il modello predefinito è MAI-Transcribe 2.5 (~$0,15 per 90 minuti) e riconosce chi parla.
 - Puoi copiare, salvare in `.txt`, esportare `.srt`/`.vtt` e rinominare i parlanti.
 - La cronologia locale è facoltativa, resta su questo Mac e si cancella dalle Impostazioni.
 - Interfaccia in italiano o inglese, segue il sistema.

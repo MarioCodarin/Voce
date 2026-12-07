@@ -43,7 +43,15 @@ public enum VoceSettings {
     }
 
     public static var azureFoundryConfig: AzureFoundryConfig {
-        get { decode(AzureFoundryConfig.self, forKey: Key.azureFoundry) ?? .default }
+        get {
+            var config = decode(AzureFoundryConfig.self, forKey: Key.azureFoundry) ?? .default
+            // One-time upgrade: configs saved before MAI-Transcribe 2.5 still carry the old default id.
+            if config.sttModelID == AzureFoundryConfig.legacyDefaultSTTModel {
+                config.sttModelID = AzureFoundryConfig.default.sttModelID
+                encodeQuietly(config, forKey: Key.azureFoundry)
+            }
+            return config
+        }
         set { encode(newValue, forKey: Key.azureFoundry) }
     }
 
@@ -64,7 +72,7 @@ public enum VoceSettings {
         get {
             guard let raw = defaults.string(forKey: Key.model),
                   let model = TranscriptionModel(rawValue: raw) else {
-                return .maiTranscribe2
+                return .maiTranscribe25
             }
             return model
         }
@@ -130,6 +138,12 @@ public enum VoceSettings {
     private static func encode<T: Encodable>(_ value: T, forKey key: String) {
         guard let data = try? JSONEncoder().encode(value) else { return }
         set(data, forKey: key)
+    }
+
+    /// Writes without posting `didChange`: used by the one-time migration inside a getter.
+    private static func encodeQuietly<T: Encodable>(_ value: T, forKey key: String) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        defaults.set(data, forKey: key)
     }
 
     private static func set(_ value: Any, forKey key: String) {

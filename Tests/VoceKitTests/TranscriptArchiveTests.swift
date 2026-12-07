@@ -22,7 +22,7 @@ struct TranscriptArchiveTests {
                     TranscriptSegment(speaker: 2, text: text, start: 3)
                 ]
             ),
-            model: .maiTranscribe2,
+            model: .maiTranscribe25,
             durationSeconds: 60,
             language: .italian,
             speakerLabel: "Parlante",
@@ -48,7 +48,20 @@ struct TranscriptArchiveTests {
         let loaded = try #require(try archive.load(id: newer.id))
         #expect(loaded.text.contains("nuova"))
         #expect(loaded.sourceName == "riunione.m4a")
-        #expect(loaded.modelName == "MAI-Transcribe 2")
+        #expect(loaded.modelName == "MAI-Transcribe 2.5")
+    }
+
+    @Test func oldArchiveKeepsItsModelName() throws {
+        let (archive, directory) = try makeArchive()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let legacy = record("vecchia")
+        archive.save(legacy)
+        let loaded = try #require(try archive.load(id: legacy.id))
+        #expect(loaded.modelName == "MAI-Transcribe 2.5")   // written by the current model
+        #expect(TranscriptSummary(id: legacy.id, createdAt: Date(), sourceName: "x",
+                                  modelID: "microsoft/mai-transcribe-2", language: "it",
+                                  durationSeconds: 1, wordCount: 1, speakerCount: 1).modelName == "MAI-Transcribe 2")
     }
 
     @Test func deletesOneAndClearsAll() throws {
@@ -144,7 +157,7 @@ struct TranscriptArchiveTests {
 
         let outcome = TranscriptionOutcome(
             transcript: RichTranscript(segments: [TranscriptSegment(speaker: 1, text: "Ciao", start: 0)]),
-            model: .maiTranscribe2,
+            model: .maiTranscribe25,
             durationSeconds: 10
         )
         let record = TranscriptRecord(outcome: outcome, sourceName: "riunione.m4a")

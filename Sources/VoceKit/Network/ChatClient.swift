@@ -43,6 +43,7 @@ enum ChatClient {
         ]
         if profile.supportsSamplingParameters {
             payload["temperature"] = temperature
+            payload["max_tokens"] = maxTokens
         } else {
             // Reasoning models (e.g. gpt-6-luna on Azure AI Foundry) reject temperature and max_tokens.
             let effort = profile.reasoningEffort ?? "low"
@@ -55,6 +56,24 @@ enum ChatClient {
 
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
+        do {
+            return try await perform(request, session: session)
+        } catch let error as TranscribeError {
+            // A gateway that does not know `reasoning_effort` answers 400. One retry
+            // without the field is cheaper than losing the polish entirely.
+            guard payload["reasoning_effort"] != nil,
+                  case .server(let status, _) = error,
+                  status == 400 else {
+                throw error
+            }
+            Log.warning(.network, "chat rejected reasoning_effort, retrying without it")
+            payload.removeValue(forKey: "reasoning_effort")
+            request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+            return try await perform(request, session: session)
+        }
+    }
+
+    private static func perform(_ request: URLRequest, session: URLSession?) async throws -> String {
         let started = Date()
         let data: Data
         let response: URLResponse
@@ -63,14 +82,14 @@ enum ChatClient {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
-            Log.error(.network, "chat network failure provider=\(profile.kind.rawValue)")
+            Log.error(.network, "chat network failure")
             throw TranscribeError.network
         }
 
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         Log.info(.network, String(
-            format: "chat provider=%@ status=%d in %.0fms",
-            profile.kind.rawValue, status, Date().timeIntervalSince(started) * 1000
+            format: "chat status=%d in %.0fms",
+            status, Date().timeIntervalSince(started) * 1000
         ))
         try validateHTTPStatus(status, data: data, response: response)
 
