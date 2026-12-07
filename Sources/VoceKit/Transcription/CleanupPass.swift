@@ -3,7 +3,7 @@ import Foundation
 /// One chat call per transcript chunk that restores punctuation, casing and
 /// paragraph breaks, and fixes the names and acronyms the model misheard — the same
 /// job DaveAI's cleanup does. It never rewords: a polish is accepted only when the word
-/// count stays within ±10%, at least 85% of the words survive, and no speaker label is
+/// count stays within ±10%, at least 70% of the words survive, and no speaker label is
 /// lost. Any failure — network, bad status, drift — returns that chunk untouched.
 enum CleanupPass {
     /// Progress is reported as (chunk index, chunk count), both 1-based.
@@ -161,6 +161,10 @@ enum CleanupPass {
         }
     }
 
+    /// A polish is accepted only when the same words come back: no summary, no rewrite, no added facts.
+    /// Substitutions are what a name fix looks like ("Yolanda" → "Jolanda"), and on a short note three of
+    /// them are already a fifth of the text, so the bar is 70% of the words surviving with the same count.
+    /// A summary drops most of the words and changes the count; a rewrite keeps none of them.
     private static func acceptable(input: String, polished: String, speakerLabel: String) -> Bool {
         let original = words(in: input)
         let revised = words(in: polished)
@@ -176,7 +180,7 @@ enum CleanupPass {
                 common += 1
             }
         }
-        guard Double(common) / Double(biggest) >= 0.85 else { return false }
+        guard Double(common) / Double(biggest) >= 0.70 else { return false }
         return labels(in: input, speakerLabel: speakerLabel) == labels(in: polished, speakerLabel: speakerLabel)
     }
 

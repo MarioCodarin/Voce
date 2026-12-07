@@ -131,6 +131,17 @@ struct CleanupPassTests {
         #expect(polished == "Parlante 1: Jolanda ha detto che il WG parte lunedì.")
     }
 
+    @Test func severalNameFixesOnAShortNoteAreAccepted() async throws {
+        // Three fixes in fourteen words: exactly what the pass is for, and 79% overlap.
+        CleanupStub.reset(status: 200, body: chatBody(
+            content: "Parlante 1: Jolanda ha detto che il WG si vede giovedì e Alessio porta l'OdG."))
+        let raw = "parlante 1: Yolanda ha detto che il VG si vede giovedì e Cesio porta l'OdG"
+        let polished = await CleanupPass.polish(raw, glossary: ["Jolanda", "Alessio"], apiKey: "test", session: stubSession())
+        #expect(polished.contains("Jolanda"))
+        #expect(polished.contains("il WG"))
+        #expect(polished.contains("Alessio"))
+    }
+
     @Test func summaryIsRejected() async throws {
         CleanupStub.reset(status: 200, body: chatBody(content: "Riassunto: si è parlato del board."))
         let polished = await CleanupPass.polish("uno due tre quattro cinque sei sette otto", apiKey: "test", session: stubSession())
